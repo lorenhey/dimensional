@@ -1,8 +1,26 @@
 /**
- * dimensional - Motor computacional exacto para análisis dimensional,
- * álgebra de dimensiones, teorema Pi de Buckingham y similitud física.
- * Loren Hey - Antigravity
+ * dimensional — Motor computacional exacto sobre Q (BigInt) para análisis dimensional,
+ * teorema Pi de Buckingham, homogeneidad, leyes de potencia y similitud física.
+ * Dominio público — CC0 1.0 Universal.
  */
+
+const SUPERSCRIPT_MAP = {
+    '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
+    '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹',
+    '-': '⁻', '/': '⁄', '(': '⁽', ')': '⁾'
+};
+
+function toSuperscript(str) {
+    return String(str).split('').map(ch => SUPERSCRIPT_MAP[ch] || ch).join('');
+}
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
 
 class Rational {
     constructor(num = 0n, den = 1n) {
@@ -13,11 +31,11 @@ class Rational {
         }
         if (typeof num === 'number') num = BigInt(Math.round(num));
         else if (typeof num === 'string') num = BigInt(num.trim());
-        
+
         if (typeof den === 'number') den = BigInt(Math.round(den));
         else if (typeof den === 'string') den = BigInt(den.trim());
 
-        if (den === 0n) throw new Error("División por cero en Rational.");
+        if (den === 0n) throw new Error("División por cero en aritmética racional.");
         if (den < 0n) {
             num = -num;
             den = -den;
@@ -48,13 +66,31 @@ class Rational {
     }
 
     static fromNumber(val) {
+        if (val instanceof Rational) return val;
+        if (typeof val === 'string') {
+            const trimmed = val.trim();
+            if (trimmed.includes('/')) {
+                const [n, d] = trimmed.split('/');
+                return new Rational(n, d);
+            }
+            val = Number(trimmed);
+        }
+        if (!Number.isFinite(val)) throw new Error(`Valor numérico inválido: ${val}`);
         if (Number.isInteger(val)) return new Rational(BigInt(val), 1n);
         const s = val.toString();
+        if (s.includes('e') || s.includes('E')) {
+            const fixed = val.toFixed(10).replace(/0+$/, '').replace(/\.$/, '');
+            return Rational.fromNumber(fixed);
+        }
         const parts = s.split('.');
         if (parts.length === 1) return new Rational(BigInt(parts[0]), 1n);
         const decPlaces = parts[1].length;
         const den = 10n ** BigInt(decPlaces);
-        const num = BigInt(parts[0]) * den + (val < 0 ? -BigInt(parts[1]) : BigInt(parts[1]));
+        const intPart = BigInt(parts[0]);
+        const fracPart = BigInt(parts[1]);
+        const num = val < 0
+            ? -(Rational.abs(intPart) * den + fracPart)
+            : intPart * den + fracPart;
         return new Rational(num, den);
     }
 
@@ -95,6 +131,10 @@ class Rational {
         return this.num < 0n;
     }
 
+    isOne() {
+        return this.num === 1n && this.den === 1n;
+    }
+
     eq(o) {
         const other = o instanceof Rational ? o : Rational.fromNumber(o);
         return this.num === other.num && this.den === other.den;
@@ -107,6 +147,11 @@ class Rational {
     toString() {
         if (this.den === 1n) return this.num.toString();
         return `${this.num}/${this.den}`;
+    }
+
+    toDisplay() {
+        const s = this.toString();
+        return s.replace('-', '−');
     }
 
     toLatex() {
@@ -122,17 +167,8 @@ class Dimension {
         for (const [k, v] of Object.entries(vector)) {
             let rat;
             if (v instanceof Rational) rat = v;
-            else if (typeof v === 'number') rat = Rational.fromNumber(v);
-            else if (typeof v === 'string') {
-                if (v.includes('/')) {
-                    const [n, d] = v.split('/');
-                    rat = new Rational(n, d);
-                } else {
-                    rat = Rational.fromNumber(parseFloat(v));
-                }
-            } else if (typeof v === 'bigint') {
-                rat = new Rational(v, 1n);
-            }
+            else if (typeof v === 'bigint') rat = new Rational(v, 1n);
+            else rat = Rational.fromNumber(v);
             if (rat && !rat.isZero()) {
                 this._vector[k] = rat;
             }
@@ -200,21 +236,65 @@ class Dimension {
     }
 
     toString() {
-        if (this.isDimensionless()) return "[1]";
+        if (this.isDimensionless()) return '[1]';
+        const order = [
+            { k: 'M', s: 'M' },
+            { k: 'L', s: 'L' },
+            { k: 'T', s: 'T' },
+            { k: 'Theta', s: 'Θ' },
+            { k: 'I', s: 'I' },
+            { k: 'N', s: 'N' },
+            { k: 'J', s: 'J' }
+        ];
+        const parts = [];
+        for (const d of order) {
+            if (this._vector[d.k]) {
+                const exp = this._vector[d.k];
+                if (exp.isOne()) parts.push(d.s);
+                else parts.push(`${d.s}${toSuperscript(exp.toString())}`);
+            }
+        }
+        return `[${parts.join(' ')}]`;
+    }
+
+    toAscii() {
+        if (this.isDimensionless()) return '[1]';
         const order = ['M', 'L', 'T', 'Theta', 'I', 'N', 'J'];
         const parts = [];
         for (const d of order) {
             if (this._vector[d]) {
                 const exp = this._vector[d];
-                if (exp.eq(new Rational(1n))) parts.push(d);
+                if (exp.isOne()) parts.push(d);
                 else parts.push(`${d}^(${exp.toString()})`);
             }
         }
         return `[${parts.join(' ')}]`;
     }
 
+    toHtml() {
+        if (this.isDimensionless()) return '[1]';
+        const order = [
+            { k: 'M', s: 'M' },
+            { k: 'L', s: 'L' },
+            { k: 'T', s: 'T' },
+            { k: 'Theta', s: 'Θ' },
+            { k: 'I', s: 'I' },
+            { k: 'N', s: 'N' },
+            { k: 'J', s: 'J' }
+        ];
+        const parts = [];
+        for (const d of order) {
+            if (this._vector[d.k]) {
+                const exp = this._vector[d.k];
+                if (exp.isOne()) parts.push(d.s);
+                else parts.push(`${d.s}<sup>${exp.toDisplay()}</sup>`);
+            }
+        }
+        return `[${parts.join(' ')}]`;
+    }
+
     toLatex() {
-        if (this.isDimensionless()) return "1";
+        if (this.isDimensionless()) return '1';
         const order = [
             { k: 'M', s: '\\mathsf{M}' },
             { k: 'L', s: '\\mathsf{L}' },
@@ -228,7 +308,7 @@ class Dimension {
         for (const d of order) {
             if (this._vector[d.k]) {
                 const exp = this._vector[d.k];
-                if (exp.eq(new Rational(1n))) parts.push(d.s);
+                if (exp.isOne()) parts.push(d.s);
                 else parts.push(`${d.s}^{${exp.toLatex()}}`);
             }
         }
@@ -236,12 +316,95 @@ class Dimension {
     }
 }
 
+class CatalogMatcher {
+    static canonicalRole(quantityId) {
+        if (typeof QUANTITY_CANONICAL_ROLE !== 'undefined' && QUANTITY_CANONICAL_ROLE[quantityId]) {
+            return QUANTITY_CANONICAL_ROLE[quantityId];
+        }
+        return quantityId;
+    }
+
+    /**
+     * Compara algebraicamente un mapa { quantityId: Rational | number } (solo exponentes no nulos)
+     * contra todas las firmas del catálogo de números adimensionales.
+     * Dos monomios son equivalentes si sus vectores de exponentes son múltiplos racionales no nulos:
+     *   actual = power * signature
+     */
+    static matchExponents(expByQuantityId) {
+        if (typeof DIMENSIONLESS_NUMBERS === 'undefined') return null;
+
+        // Normalizar mapa por rol canónico eliminando exponentes nulos
+        const actual = {};
+        for (const [qId, rawExp] of Object.entries(expByQuantityId)) {
+            const rat = rawExp instanceof Rational ? rawExp : Rational.fromNumber(rawExp);
+            if (rat.isZero()) continue;
+            const role = CatalogMatcher.canonicalRole(qId);
+            actual[role] = actual[role] ? actual[role].add(rat) : rat;
+            if (actual[role].isZero()) delete actual[role];
+        }
+
+        const actualKeys = Object.keys(actual);
+        if (actualKeys.length === 0) return null;
+
+        for (const num of DIMENSIONLESS_NUMBERS) {
+            if (!num.signatures || num.signatures.length === 0) continue;
+
+            for (const sig of num.signatures) {
+                const sigRat = {};
+                for (const [k, v] of Object.entries(sig)) {
+                    const role = CatalogMatcher.canonicalRole(k);
+                    const r = Rational.fromNumber(v);
+                    if (!r.isZero()) sigRat[role] = r;
+                }
+
+                const sigKeys = Object.keys(sigRat);
+                if (sigKeys.length !== actualKeys.length) continue;
+
+                let ratio = null;
+                let matches = true;
+                for (const k of sigKeys) {
+                    if (!actual[k]) {
+                        matches = false;
+                        break;
+                    }
+                    const r = actual[k].div(sigRat[k]);
+                    if (ratio === null) {
+                        ratio = r;
+                    } else if (!ratio.eq(r)) {
+                        matches = false;
+                        break;
+                    }
+                }
+
+                if (matches && ratio !== null && !ratio.isZero()) {
+                    return {
+                        number: num,
+                        power: ratio,
+                        relationText: CatalogMatcher.describeRelation(num, ratio)
+                    };
+                }
+            }
+        }
+
+        return null;
+    }
+
+    static describeRelation(num, power) {
+        if (power.eq(new Rational(1n))) {
+            return `${num.name} (${num.symbol})`;
+        }
+        if (power.eq(new Rational(-1n))) {
+            return `Inverso de ${num.name} (${num.symbol}⁻¹)`;
+        }
+        return `${num.name} elevado a ${power.toDisplay()} (${num.symbol}${toSuperscript(power.toString())})`;
+    }
+}
+
 class DimensionalMatrix {
     constructor(quantities) {
-        this.quantities = quantities; // Array of { id, symbol, name, dimension: Dimension }
+        this.quantities = quantities; // Array of { id, symbol, html, latex, name, dimension: Dimension }
         this.variables = quantities.map(q => q.symbol || q.id);
 
-        // Find active dimensions
         const activeSet = new Set();
         const baseOrder = ['M', 'L', 'T', 'Theta', 'I', 'N', 'J'];
         for (const q of quantities) {
@@ -253,7 +416,6 @@ class DimensionalMatrix {
         }
         this.activeDimensions = baseOrder.filter(d => activeSet.has(d));
 
-        // Build raw matrix of Rational
         this.rawMatrix = [];
         for (const dim of this.activeDimensions) {
             const row = [];
@@ -265,8 +427,6 @@ class DimensionalMatrix {
 
         this.m = this.activeDimensions.length;
         this.n = this.quantities.length;
-
-        // Perform RREF and compute rank and nullspace
         this.analysis = this.computeNullspace();
     }
 
@@ -281,7 +441,7 @@ class DimensionalMatrix {
         const pivotCols = [];
 
         steps.push({
-            desc: "Matriz dimensional inicial $D$",
+            desc: 'Matriz dimensional inicial D',
             matrix: A.map(r => r.map(c => new Rational(c.num, c.den)))
         });
 
@@ -295,30 +455,27 @@ class DimensionalMatrix {
                 continue;
             }
 
-            // Swap rows
             if (i !== r) {
                 const temp = A[i];
                 A[i] = A[r];
                 A[r] = temp;
                 steps.push({
-                    desc: `Intercambio de fila $F_{${r + 1}} \\leftrightarrow F_{${i + 1}}$`,
+                    desc: `Intercambio de filas: F${r + 1} ↔ F${i + 1}`,
                     matrix: A.map(row => row.map(c => new Rational(c.num, c.den)))
                 });
             }
 
-            // Scale pivot row
             const pivot = A[r][lead];
-            if (!pivot.eq(new Rational(1n))) {
+            if (!pivot.isOne()) {
                 for (let j = 0; j < this.n; j++) {
                     A[r][j] = A[r][j].div(pivot);
                 }
                 steps.push({
-                    desc: `Normalización de fila pivote $F_{${r + 1}} \\leftarrow F_{${r + 1}} / (${pivot.toLatex()})$`,
+                    desc: `Normalización de pivote: F${r + 1} ← F${r + 1} / (${pivot.toDisplay()})`,
                     matrix: A.map(row => row.map(c => new Rational(c.num, c.den)))
                 });
             }
 
-            // Eliminate column entries above and below
             for (let row = 0; row < this.m; row++) {
                 if (row !== r && !A[row][lead].isZero()) {
                     const factor = A[row][lead];
@@ -326,7 +483,7 @@ class DimensionalMatrix {
                         A[row][j] = A[row][j].sub(factor.mul(A[r][j]));
                     }
                     steps.push({
-                        desc: `Eliminación en fila $F_{${row + 1}} \\leftarrow F_{${row + 1}} - (${factor.toLatex()}) \\cdot F_{${r + 1}}$`,
+                        desc: `Eliminación: F${row + 1} ← F${row + 1} − (${factor.toDisplay()}) · F${r + 1}`,
                         matrix: A.map(rw => rw.map(c => new Rational(c.num, c.den)))
                     });
                 }
@@ -360,7 +517,6 @@ class DimensionalMatrix {
                 vec[p] = A[i][f].neg();
             }
 
-            // Canonicalize to integer coprime vector
             let lcmDen = 1n;
             for (const val of vec) {
                 lcmDen = Rational.lcm(lcmDen, val.den);
@@ -372,7 +528,6 @@ class DimensionalMatrix {
             }
             let canonical = intVec.map(val => (gcdNum > 0n ? val / gcdNum : val));
 
-            // Heuristic for sign: if free variable exponent is negative, invert vector so free variable has positive exponent
             if (canonical[f] < 0n) {
                 canonical = canonical.map(v => -v);
             }
@@ -385,9 +540,7 @@ class DimensionalMatrix {
             });
         }
 
-        const groups = basis.map((b, idx) => {
-            return this.buildPiGroup(b.canonical, idx + 1);
-        });
+        const groups = basis.map((b, idx) => this.buildPiGroup(b.canonical, idx + 1));
 
         return {
             rank,
@@ -406,81 +559,94 @@ class DimensionalMatrix {
     }
 
     buildPiGroup(exponents, groupIndex) {
-        const numTerms = [];
-        const denTerms = [];
-        const expMap = {};
+        const numLatexTerms = [];
+        const denLatexTerms = [];
+        const numHtmlTerms = [];
+        const denHtmlTerms = [];
+        const numTextTerms = [];
+        const denTextTerms = [];
+        const expById = {};
+        const activeExponents = [];
 
         for (let i = 0; i < exponents.length; i++) {
             const exp = exponents[i];
-            const sym = this.variables[i];
-            const cleanSym = this.quantities[i].id;
-            expMap[cleanSym] = exp;
+            const q = this.quantities[i];
+            const sym = q.symbol || q.id;
+            const symHtml = q.html || `<var>${escapeHtml(sym)}</var>`;
+            const symLatex = q.latex || sym;
+
+            expById[q.id] = exp;
+            if (exp !== 0) {
+                activeExponents.push({ id: q.id, name: q.name, symbol: sym, html: symHtml, exp });
+            }
 
             if (exp > 0) {
-                if (exp === 1) numTerms.push(sym);
-                else numTerms.push(`${sym}^{${exp}}`);
+                if (exp === 1) {
+                    numLatexTerms.push(symLatex);
+                    numHtmlTerms.push(symHtml);
+                    numTextTerms.push(sym);
+                } else {
+                    numLatexTerms.push(`${symLatex}^{${exp}}`);
+                    numHtmlTerms.push(`${symHtml}<sup>${exp}</sup>`);
+                    numTextTerms.push(`${sym}${toSuperscript(exp)}`);
+                }
             } else if (exp < 0) {
                 const posExp = -exp;
-                if (posExp === 1) denTerms.push(sym);
-                else denTerms.push(`${sym}^{${posExp}}`);
+                if (posExp === 1) {
+                    denLatexTerms.push(symLatex);
+                    denHtmlTerms.push(symHtml);
+                    denTextTerms.push(sym);
+                } else {
+                    denLatexTerms.push(`${symLatex}^{${posExp}}`);
+                    denHtmlTerms.push(`${symHtml}<sup>${posExp}</sup>`);
+                    denTextTerms.push(`${sym}${toSuperscript(posExp)}`);
+                }
             }
         }
 
-        let latexFormula = "";
-        let textFormula = "";
+        const numLatex = numLatexTerms.join(' \\cdot ');
+        const denLatex = denLatexTerms.join(' \\cdot ');
+        const numHtml = numHtmlTerms.join(' · ');
+        const denHtml = denHtmlTerms.join(' · ');
+        const numText = numTextTerms.join(' · ');
+        const denText = denTextTerms.join(' · ');
 
-        const numLatex = numTerms.join(' \\cdot ');
-        const denLatex = denTerms.join(' \\cdot ');
+        let latexFormula = '';
+        let htmlFormula = '';
+        let textFormula = '';
 
-        if (numTerms.length === 0) {
-            latexFormula = denTerms.length > 0 ? `\\frac{1}{${denLatex}}` : "1";
-            textFormula = denTerms.length > 0 ? `1 / (${denTerms.join(' * ')})` : "1";
-        } else if (denTerms.length === 0) {
+        if (numLatexTerms.length === 0) {
+            latexFormula = denLatexTerms.length > 0 ? `\\frac{1}{${denLatex}}` : '1';
+            htmlFormula = denHtmlTerms.length > 0
+                ? `<span class="math-frac"><span class="math-num">1</span><span class="math-den">${denHtml}</span></span>`
+                : '1';
+            textFormula = denTextTerms.length > 0 ? `1 / (${denText})` : '1';
+        } else if (denLatexTerms.length === 0) {
             latexFormula = numLatex;
-            textFormula = numTerms.join(' * ');
+            htmlFormula = numHtml;
+            textFormula = numText;
         } else {
             latexFormula = `\\frac{${numLatex}}{${denLatex}}`;
-            textFormula = `(${numTerms.join(' * ')}) / (${denTerms.join(' * ')})`;
+            htmlFormula = `<span class="math-frac"><span class="math-num">${numHtml}</span><span class="math-den">${denHtml}</span></span>`;
+            const leftStr = numTextTerms.length > 1 ? `(${numText})` : numText;
+            const rightStr = denTextTerms.length > 1 ? `(${denText})` : denText;
+            textFormula = `${leftStr} / ${rightStr}`;
         }
 
-        // Match against known catalog
-        const match = this.matchKnownNumber(expMap);
+        const match = CatalogMatcher.matchExponents(expById);
 
         return {
             index: groupIndex,
-            symbol: `\\Pi_{${groupIndex}}`,
+            symbol: `Π_${groupIndex}`,
+            symbolHtml: `Π<sub>${groupIndex}</sub>`,
+            symbolLatex: `\\Pi_{${groupIndex}}`,
             latex: latexFormula,
+            html: htmlFormula,
             text: textFormula,
-            exponents: expMap,
+            exponents: expById,
+            activeExponents,
             match
         };
-    }
-
-    matchKnownNumber(expMap) {
-        if (typeof DIMENSIONLESS_NUMBERS === 'undefined') return null;
-
-        for (const num of DIMENSIONLESS_NUMBERS) {
-            // Check matching variables
-            const vars = num.variables;
-            let allPresent = true;
-            for (const v of vars) {
-                let found = false;
-                for (const qKey of Object.keys(expMap)) {
-                    if (qKey === v || this.quantities.some(q => q.id === qKey && (q.symbol === v || (q.aliases && q.aliases.includes(v))))) {
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found) {
-                    allPresent = false;
-                    break;
-                }
-            }
-            if (allPresent) {
-                return num;
-            }
-        }
-        return null;
     }
 }
 
@@ -494,20 +660,20 @@ class EquationParser {
                 i++;
                 continue;
             }
-            if (/[0-9]/.test(c)) {
+            if (/[0-9]/.test(c) || (c === '.' && i + 1 < expr.length && /[0-9]/.test(expr[i + 1]))) {
                 let numStr = c;
                 i++;
-                while (i < expr.length && /[0-9\.]/.test(expr[i])) {
+                while (i < expr.length && /[0-9.]/.test(expr[i])) {
                     numStr += expr[i];
                     i++;
                 }
-                tokens.push({ type: 'NUMBER', value: parseFloat(numStr) });
+                tokens.push({ type: 'NUMBER', value: numStr });
                 continue;
             }
-            if (/[a-zA-Z_\\Delta\\rho\\mu\\nu\\alpha\\beta\\omega]/.test(c)) {
+            if (/[a-zA-Z_α-ωΑ-ΩΔρμνσαβωεΘλ]/.test(c)) {
                 let ident = c;
                 i++;
-                while (i < expr.length && /[a-zA-Z0-9_]/.test(expr[i])) {
+                while (i < expr.length && /[a-zA-Z0-9_α-ωΑ-ΩΔρμνσαβωεΘλ]/.test(expr[i])) {
                     ident += expr[i];
                     i++;
                 }
@@ -519,21 +685,56 @@ class EquationParser {
                 i++;
                 continue;
             }
-            throw new Error(`Carácter inesperado en la expresión: '${c}'`);
+            throw new Error(`Carácter inesperado en la expresión: '${c}'.`);
         }
         return tokens;
     }
 
+    static lookupQuantity(name) {
+        if (typeof PHYSICAL_QUANTITIES === 'undefined') return null;
+        return PHYSICAL_QUANTITIES.find(q =>
+            q.id === name ||
+            q.symbol === name ||
+            (q.aliases && q.aliases.includes(name))
+        ) || null;
+    }
+
+    static mergeMonomial(a, b, sign = 1) {
+        if (!a || !b) return null;
+        const out = { ...a };
+        for (const [k, v] of Object.entries(b)) {
+            const delta = sign > 0 ? v : v.neg();
+            const cur = out[k] || new Rational(0n);
+            const sum = cur.add(delta);
+            if (sum.isZero()) delete out[k];
+            else out[k] = sum;
+        }
+        return out;
+    }
+
+    static scaleMonomial(m, expRat) {
+        if (!m) return null;
+        if (expRat.isZero()) return {};
+        const out = {};
+        for (const [k, v] of Object.entries(m)) {
+            const p = v.mul(expRat);
+            if (!p.isZero()) out[k] = p;
+        }
+        return out;
+    }
+
     /**
-     * Recursive descent parser for dimensional algebra.
+     * Evalúa una expresión algebraica devolviendo dimensión exacta,
+     * valor racional si es puramente numérica y mapa monomial si aplica.
      * Gramática:
      *   E -> T ( ('+' | '-') T )*
      *   T -> P ( ('*' | '/') P )*
      *   P -> F ( '^' F )?
-     *   F -> NUMBER | IDENT | '(' E ')' | ('+' | '-') F
+     *   F -> NUMBER | 'sqrt' '(' E ')' | IDENT | '(' E ')' | ('+' | '-') F
      */
-    static evaluate(expr, context) {
+    static evaluateDetailed(expr, context = {}) {
         const tokens = EquationParser.tokenize(expr);
+        if (tokens.length === 0) throw new Error('Expresión vacía.');
         let pos = 0;
 
         function peek() {
@@ -542,9 +743,9 @@ class EquationParser {
 
         function consume(expectedType) {
             const tok = tokens[pos];
-            if (!tok) throw new Error(`Se esperaba '${expectedType}' pero se llegó al final de la expresión.`);
+            if (!tok) throw new Error(`Se esperaba '${expectedType}' pero la expresión terminó antes.`);
             if (expectedType && tok.type !== expectedType) {
-                throw new Error(`Se esperaba '${expectedType}' pero se encontró '${tok.value}' en posición ${pos}.`);
+                throw new Error(`Se esperaba '${expectedType}', pero se encontró '${tok.value}'.`);
             }
             pos++;
             return tok;
@@ -555,11 +756,21 @@ class EquationParser {
             while (peek() && (peek().type === '+' || peek().type === '-')) {
                 const op = consume().type;
                 const right = parseT();
-                // Regla fundamental de Fourier / Homogeneidad: sólo se pueden sumar o restar magnitudes de la misma dimensión!
                 if (!left.dim.eq(right.dim)) {
-                    throw new Error(`Incompatibilidad dimensional en '${op}': el término izquierdo tiene dimensión ${left.dim.toString()} y el derecho ${right.dim.toString()}. No se pueden sumar o restar magnitudes de distinta naturaleza física.`);
+                    throw new Error(
+                        `Incompatibilidad dimensional en '${op}': el término izquierdo tiene dimensión ${left.dim.toString()} y el derecho ${right.dim.toString()}.`
+                    );
                 }
-                left = { dim: left.dim, expr: `(${left.expr} ${op} ${right.expr})` };
+                let val = null;
+                if (left.val !== null && right.val !== null) {
+                    val = op === '+' ? left.val.add(right.val) : left.val.sub(right.val);
+                }
+                left = {
+                    dim: left.dim,
+                    val,
+                    monomial: null, // Una suma no es un monomio puro
+                    terms: [...left.terms, ...right.terms]
+                };
             }
             return left;
         }
@@ -569,11 +780,13 @@ class EquationParser {
             while (peek() && (peek().type === '*' || peek().type === '/')) {
                 const op = consume().type;
                 const right = parseP();
-                if (op === '*') {
-                    left = { dim: left.dim.mul(right.dim), expr: `(${left.expr} * ${right.expr})` };
-                } else {
-                    left = { dim: left.dim.div(right.dim), expr: `(${left.expr} / ${right.expr})` };
+                const dim = op === '*' ? left.dim.mul(right.dim) : left.dim.div(right.dim);
+                let val = null;
+                if (left.val !== null && right.val !== null) {
+                    val = op === '*' ? left.val.mul(right.val) : left.val.div(right.val);
                 }
+                const monomial = EquationParser.mergeMonomial(left.monomial, right.monomial, op === '*' ? 1 : -1);
+                left = { dim, val, monomial, terms: [...left.terms, ...right.terms] };
             }
             return left;
         }
@@ -583,19 +796,32 @@ class EquationParser {
             if (peek() && peek().type === '^') {
                 consume('^');
                 const expNode = parseF();
-                // Exponent must be dimensionless number
                 if (!expNode.dim.isDimensionless()) {
-                    throw new Error(`El exponente en una potencia debe ser estrictamente adimensional. Dimensión encontrada: ${expNode.dim.toString()}`);
+                    throw new Error(`El exponente debe ser adimensional; se obtuvo ${expNode.dim.toString()}.`);
                 }
-                const expVal = expNode.val !== undefined ? expNode.val : 1;
-                left = { dim: left.dim.pow(expVal), expr: `(${left.expr}^${expVal})` };
+                if (expNode.val === null) {
+                    throw new Error('El exponente debe evaluarse a un número racional explícito (p. ej. 2, -1, 1/2).');
+                }
+                const expRat = expNode.val;
+                const dim = left.dim.pow(expRat);
+                let val = null;
+                if (left.val !== null && expRat.den === 1n) {
+                    const n = Number(expRat.num);
+                    if (Math.abs(n) <= 20) {
+                        let acc = new Rational(1n);
+                        for (let k = 0; k < Math.abs(n); k++) acc = acc.mul(left.val);
+                        val = n >= 0 ? acc : new Rational(1n).div(acc);
+                    }
+                }
+                const monomial = EquationParser.scaleMonomial(left.monomial, expRat);
+                left = { dim, val, monomial, terms: left.terms };
             }
             return left;
         }
 
         function parseF() {
             const tok = peek();
-            if (!tok) throw new Error("Expresión incompleta.");
+            if (!tok) throw new Error('Expresión incompleta.');
 
             if (tok.type === '+') {
                 consume('+');
@@ -604,87 +830,174 @@ class EquationParser {
             if (tok.type === '-') {
                 consume('-');
                 const node = parseF();
-                return { dim: node.dim, expr: `(-${node.expr})`, val: node.val !== undefined ? -node.val : undefined };
+                return {
+                    dim: node.dim,
+                    val: node.val !== null ? node.val.neg() : null,
+                    monomial: node.monomial,
+                    terms: node.terms
+                };
             }
             if (tok.type === 'NUMBER') {
                 consume('NUMBER');
-                return { dim: Dimension.dimensionless(), val: tok.value, expr: tok.value.toString() };
+                return {
+                    dim: Dimension.dimensionless(),
+                    val: Rational.fromNumber(tok.value),
+                    monomial: {},
+                    terms: []
+                };
             }
             if (tok.type === '(') {
                 consume('(');
                 const node = parseE();
                 consume(')');
-                return { dim: node.dim, expr: `(${node.expr})` };
+                return node;
             }
             if (tok.type === 'IDENT') {
                 consume('IDENT');
                 const name = tok.value;
-                // Look up in context
+
+                // Función sqrt(...)
+                if (name === 'sqrt' && peek() && peek().type === '(') {
+                    consume('(');
+                    const inner = parseE();
+                    consume(')');
+                    const half = new Rational(1n, 2n);
+                    return {
+                        dim: inner.dim.pow(half),
+                        val: null,
+                        monomial: EquationParser.scaleMonomial(inner.monomial, half),
+                        terms: inner.terms
+                    };
+                }
+
+                // Constantes adimensionales conocidas
+                if (name === 'pi' || name === 'π' || name === 'e') {
+                    return {
+                        dim: Dimension.dimensionless(),
+                        val: null,
+                        monomial: {},
+                        terms: []
+                    };
+                }
+
                 if (context[name]) {
                     const d = context[name];
-                    return { dim: d instanceof Dimension ? d : new Dimension(d), expr: name };
+                    const dim = d instanceof Dimension ? d : new Dimension(d);
+                    return { dim, val: null, monomial: { [name]: new Rational(1n) }, terms: [{ token: name, dim }] };
                 }
-                // Try to find in catalog
-                if (typeof PHYSICAL_QUANTITIES !== 'undefined') {
-                    const match = PHYSICAL_QUANTITIES.find(q => q.id === name || q.symbol === name || (q.aliases && q.aliases.includes(name)));
-                    if (match) {
-                        return { dim: new Dimension(match.dimension), expr: name };
-                    }
+
+                const match = EquationParser.lookupQuantity(name);
+                if (match) {
+                    const dim = new Dimension(match.dimension);
+                    return {
+                        dim,
+                        val: null,
+                        monomial: { [match.id]: new Rational(1n) },
+                        terms: [{ token: name, name: match.name, symbol: match.symbol, html: match.html, dim }]
+                    };
                 }
-                throw new Error(`Variable física desconocida '${name}'. Defina su dimensión en el contexto o selecciónela del catálogo.`);
+                throw new Error(`Variable física desconocida: '${name}'. Consultá los símbolos disponibles en el catálogo.`);
             }
-            throw new Error(`Token no reconocido: ${tok.value}`);
+            throw new Error(`Token no reconocido: '${tok.value}'.`);
         }
 
         const res = parseE();
         if (pos < tokens.length) {
-            throw new Error(`Tokens adicionales no procesados al final: '${tokens.slice(pos).map(t => t.value).join(' ')}'`);
+            throw new Error(`Tokens adicionales no procesados: '${tokens.slice(pos).map(t => t.value).join(' ')}'.`);
         }
-        return res.dim;
+        return res;
+    }
+
+    static evaluate(expr, context = {}) {
+        return EquationParser.evaluateDetailed(expr, context).dim;
+    }
+
+    static findCompatibleQuantities(dim) {
+        if (typeof PHYSICAL_QUANTITIES === 'undefined') return [];
+        return PHYSICAL_QUANTITIES.filter(q => new Dimension(q.dimension).eq(dim));
     }
 
     static checkEquation(equationStr, context = {}) {
-        if (!equationStr.includes('=')) {
-            throw new Error("La ecuación debe contener el signo igual '=' separando el miembro izquierdo del derecho.");
+        const parts = equationStr.split('=');
+        if (parts.length !== 2) {
+            throw new Error("La ecuación debe contener exactamente un signo '=' separando ambos miembros.");
         }
-        const [lhsStr, rhsStr] = equationStr.split('=').map(s => s.trim());
-        const lhsDim = EquationParser.evaluate(lhsStr, context);
-        const rhsDim = EquationParser.evaluate(rhsStr, context);
-        const isHomogeneous = lhsDim.eq(rhsDim);
+        const lhsStr = parts[0].trim();
+        const rhsStr = parts[1].trim();
+        const lhsRes = EquationParser.evaluateDetailed(lhsStr, context);
+        const rhsRes = EquationParser.evaluateDetailed(rhsStr, context);
+        const isHomogeneous = lhsRes.dim.eq(rhsRes.dim);
+        const diffDim = isHomogeneous ? Dimension.dimensionless() : lhsRes.dim.div(rhsRes.dim);
 
         return {
             equation: equationStr,
             lhsStr,
             rhsStr,
-            lhsDim,
-            rhsDim,
+            lhsDim: lhsRes.dim,
+            rhsDim: rhsRes.dim,
+            lhsTerms: lhsRes.terms,
+            rhsTerms: rhsRes.terms,
+            lhsMatches: EquationParser.findCompatibleQuantities(lhsRes.dim),
+            rhsMatches: EquationParser.findCompatibleQuantities(rhsRes.dim),
             isHomogeneous,
-            lhsLatex: lhsDim.toLatex(),
-            rhsLatex: rhsDim.toLatex(),
-            lhsString: lhsDim.toString(),
-            rhsString: rhsDim.toString()
+            diffDim,
+            diffMatches: isHomogeneous ? [] : EquationParser.findCompatibleQuantities(diffDim)
+        };
+    }
+
+    static analyzeExpression(exprStr, context = {}) {
+        const res = EquationParser.evaluateDetailed(exprStr, context);
+        const compatibleQuantities = EquationParser.findCompatibleQuantities(res.dim);
+        const dimensionlessMatch = (res.dim.isDimensionless() && res.monomial)
+            ? CatalogMatcher.matchExponents(res.monomial)
+            : null;
+
+        return {
+            expression: exprStr,
+            dim: res.dim,
+            isDimensionless: res.dim.isDimensionless(),
+            terms: res.terms,
+            compatibleQuantities,
+            dimensionlessMatch
         };
     }
 }
 
 class PowerLawSolver {
     /**
-     * Solves target ∝ X_1^a1 * X_2^a2 * ...
+     * Resuelve Y = C · X_1^(a_1) · X_2^(a_2) · ... en aritmética racional exacta.
+     * Incluye TODAS las dimensiones activas presentes en la unión (base ∪ objetivo).
      */
     static solve(targetQuantity, basisQuantities) {
-        const matrix = new DimensionalMatrix(basisQuantities);
-        const targetDim = targetQuantity.dimension;
-        const targetVec = matrix.activeDimensions.map(d => targetDim.get(d));
+        if (!basisQuantities || basisQuantities.length === 0) {
+            return { possible: false, message: 'Seleccioná al menos una variable base.' };
+        }
 
-        // Augmented matrix [A | b]
-        const aug = matrix.rawMatrix.map((row, i) => [...row, targetVec[i]]);
-        const m = matrix.m;
-        const n = matrix.n;
+        const baseOrder = ['M', 'L', 'T', 'Theta', 'I', 'N', 'J'];
+        const activeSet = new Set();
+        const allQuantities = [...basisQuantities, targetQuantity];
+        for (const q of allQuantities) {
+            for (const d of baseOrder) {
+                if (!q.dimension.get(d).isZero()) activeSet.add(d);
+            }
+        }
+        const activeDims = baseOrder.filter(d => activeSet.has(d));
+        const m = activeDims.length;
+        const n = basisQuantities.length;
 
-        // Perform Gauss elimination
+        if (m === 0) {
+            return { possible: false, message: 'Todas las variables seleccionadas son adimensionales.' };
+        }
+
+        // Matriz aumentada [A | b]
+        const aug = activeDims.map(dimName => {
+            const row = basisQuantities.map(q => q.dimension.get(dimName));
+            row.push(targetQuantity.dimension.get(dimName));
+            return row;
+        });
+
         let lead = 0;
         const pivotCols = [];
-
         for (let r = 0; r < m; r++) {
             if (lead >= n) break;
             let i = r;
@@ -694,9 +1007,11 @@ class PowerLawSolver {
                 r--;
                 continue;
             }
-            const temp = aug[i];
-            aug[i] = aug[r];
-            aug[r] = temp;
+            if (i !== r) {
+                const temp = aug[i];
+                aug[i] = aug[r];
+                aug[r] = temp;
+            }
 
             const pivot = aug[r][lead];
             for (let j = 0; j <= n; j++) aug[r][j] = aug[r][j].div(pivot);
@@ -713,7 +1028,7 @@ class PowerLawSolver {
             lead++;
         }
 
-        // Check consistency: any row where all coefficients are 0 but rhs != 0?
+        // Comprobar consistencia de [A | b]
         for (let r = 0; r < m; r++) {
             let allZeros = true;
             for (let j = 0; j < n; j++) {
@@ -723,135 +1038,206 @@ class PowerLawSolver {
                 }
             }
             if (allZeros && !aug[r][n].isZero()) {
-                return { possible: false, message: "No existe combinación dimensional que reproduzca la magnitud objetivo." };
+                // Identificar dimensiones faltantes en la base
+                const missingDims = activeDims.filter(d =>
+                    !targetQuantity.dimension.get(d).isZero() &&
+                    basisQuantities.every(q => q.dimension.get(d).isZero())
+                );
+                const detail = missingDims.length > 0
+                    ? ` Dimensiones presentes en el objetivo pero ausentes en la base: [${missingDims.join(', ')}].`
+                    : ' Las dimensiones de la base no generan la dimensión objetivo.';
+                return {
+                    possible: false,
+                    message: `No existe combinación exponencial dimensionalmente compatible.${detail}`
+                };
             }
         }
 
-        const solution = {};
-        for (let i = 0; i < pivotCols.length; i++) {
-            const col = pivotCols[i];
-            const sym = basisQuantities[col].symbol || basisQuantities[col].id;
-            solution[sym] = aug[i][n];
+        const freeCols = [];
+        for (let j = 0; j < n; j++) {
+            if (!pivotCols.includes(j)) freeCols.push(j);
         }
+
+        // Solución particular (fijando exponentes libres en 0)
+        const particular = basisQuantities.map(() => new Rational(0n));
+        for (let i = 0; i < pivotCols.length; i++) {
+            particular[pivotCols[i]] = aug[i][n];
+        }
+
+        const entries = basisQuantities.map((q, idx) => ({
+            id: q.id,
+            name: q.name,
+            symbol: q.symbol || q.id,
+            html: q.html || `<var>${escapeHtml(q.symbol || q.id)}</var>`,
+            latex: q.latex || q.symbol || q.id,
+            dimension: q.dimension,
+            exponent: particular[idx],
+            isFree: freeCols.includes(idx)
+        }));
+
+        const targetHtml = targetQuantity.html || `<var>${escapeHtml(targetQuantity.symbol || targetQuantity.id)}</var>`;
+        const targetLatex = targetQuantity.latex || targetQuantity.symbol || targetQuantity.id;
+
+        const buildFormulaHtml = () => {
+            const parts = ['<var>C</var>'];
+            for (const item of entries) {
+                if (item.exponent.isZero()) continue;
+                if (item.exponent.isOne()) parts.push(item.html);
+                else parts.push(`${item.html}<sup>${item.exponent.toDisplay()}</sup>`);
+            }
+            return `${targetHtml} = ${parts.join(' · ')}`;
+        };
+
+        const buildFormulaLatex = () => {
+            const parts = ['C'];
+            for (const item of entries) {
+                if (item.exponent.isZero()) continue;
+                if (item.exponent.isOne()) parts.push(item.latex);
+                else parts.push(`${item.latex}^{${item.exponent.toLatex()}}`);
+            }
+            return `${targetLatex} = ${parts.join(' \\cdot ')}`;
+        };
 
         return {
             possible: true,
-            target: targetQuantity.symbol || targetQuantity.id,
-            exponents: solution,
-            toLatex: () => {
-                const parts = [];
-                for (const [sym, exp] of Object.entries(solution)) {
-                    if (exp.isZero()) continue;
-                    if (exp.eq(new Rational(1n))) parts.push(sym);
-                    else parts.push(`${sym}^{${exp.toLatex()}}`);
-                }
-                return `${targetQuantity.symbol || targetQuantity.id} \\propto ${parts.join(' \\cdot ')}`;
-            }
+            unique: freeCols.length === 0,
+            freeCount: freeCols.length,
+            freeVars: freeCols.map(c => basisQuantities[c]),
+            target: targetQuantity,
+            entries,
+            formulaHtml: buildFormulaHtml(),
+            formulaLatex: buildFormulaLatex()
         };
     }
 }
 
 class SimilarityEngine {
-    /**
-     * Solves physical scaling relations: model (m) vs prototype (p).
-     * Scale ratio lambda_X = X_m / X_p.
-     */
-    static solveScaling({ criterion, lambda_L, lambda_rho = 1, lambda_g = 1, lambda_mu = 1 }) {
-        const L_ratio = parseFloat(lambda_L);
-        const rho_ratio = parseFloat(lambda_rho);
-        const g_ratio = parseFloat(lambda_g);
-        const mu_ratio = parseFloat(lambda_mu);
+    static fmtNum(x) {
+        const abs = Math.abs(x);
+        if (abs === 0) return '0';
+        if (abs >= 1e-3 && abs < 1e4) return Number(x.toPrecision(4)).toString();
+        return x.toExponential(3);
+    }
 
-        if (isNaN(L_ratio) || L_ratio <= 0) throw new Error("La escala de longitud lambda_L debe ser un número positivo.");
+    static solveScaling({ criterion, lambda_L, lambda_rho = 1, lambda_g = 1, lambda_mu = 1 }) {
+        const L = parseFloat(lambda_L);
+        const rho = parseFloat(lambda_rho);
+        const g = parseFloat(lambda_g);
+        const mu = parseFloat(lambda_mu);
+
+        if (!Number.isFinite(L) || L <= 0) throw new Error('La escala geométrica λ_L debe ser un número positivo.');
+        if (!Number.isFinite(rho) || rho <= 0) throw new Error('La razón de densidades λ_ρ debe ser positiva.');
+        if (!Number.isFinite(g) || g <= 0) throw new Error('La razón de gravedades λ_g debe ser positiva.');
+        if (!Number.isFinite(mu) || mu <= 0) throw new Error('La razón de viscosidades λ_μ debe ser positiva.');
 
         const res = {
             criterion,
-            lambda_L: L_ratio,
-            lambda_rho: rho_ratio,
-            lambda_g: g_ratio,
-            lambda_mu: mu_ratio,
+            criterionLabel: '',
+            lambda_L: L,
+            lambda_rho: rho,
+            lambda_g: g,
+            lambda_mu: mu,
             scales: {},
+            rows: [],
             conflict: null
         };
 
         if (criterion === 'froude') {
-            // Fr_m = Fr_p => v_m / sqrt(g_m * L_m) = v_p / sqrt(g_p * L_p)
-            // lambda_v = sqrt(lambda_g * lambda_L)
-            const v_ratio = Math.sqrt(g_ratio * L_ratio);
-            const t_ratio = L_ratio / v_ratio; // lambda_t = sqrt(lambda_L / lambda_g)
-            const a_ratio = g_ratio;
-            const Q_ratio = L_ratio ** 2 * v_ratio; // lambda_L^2.5
-            const F_ratio = rho_ratio * g_ratio * (L_ratio ** 3); // Fuerzas gravitatorias / boyamiento
-            const p_ratio = rho_ratio * g_ratio * L_ratio;
-            const P_ratio = F_ratio * v_ratio;
+            res.criterionLabel = 'Similitud de Froude (Fr_m = Fr_p)';
+            const v = Math.sqrt(g * L);
+            const t = L / v;
+            const a = g;
+            const Q = (L ** 2) * v;
+            const F = rho * g * (L ** 3);
+            const p = rho * g * L;
+            const P = F * v;
 
-            res.scales = {
-                lambda_v: v_ratio,
-                lambda_t: t_ratio,
-                lambda_a: a_ratio,
-                lambda_Q: Q_ratio,
-                lambda_F: F_ratio,
-                lambda_p: p_ratio,
-                lambda_P: P_ratio
-            };
+            res.scales = { lambda_v: v, lambda_t: t, lambda_a: a, lambda_Q: Q, lambda_F: F, lambda_p: p, lambda_P: P };
+            res.rows = [
+                { magnitude: 'Longitud', symbolHtml: 'λ<sub>L</sub>', formulaHtml: 'L<sub>m</sub> / L<sub>p</sub> (dato)', value: L },
+                { magnitude: 'Velocidad', symbolHtml: 'λ<sub>v</sub>', formulaHtml: '√(λ<sub>g</sub> · λ<sub>L</sub>)', value: v },
+                { magnitude: 'Tiempo', symbolHtml: 'λ<sub>t</sub>', formulaHtml: '√(λ<sub>L</sub> / λ<sub>g</sub>)', value: t },
+                { magnitude: 'Aceleración', symbolHtml: 'λ<sub>a</sub>', formulaHtml: 'λ<sub>g</sub>', value: a },
+                { magnitude: 'Caudal volumétrico', symbolHtml: 'λ<sub>Q</sub>', formulaHtml: 'λ<sub>L</sub><sup>5/2</sup> · λ<sub>g</sub><sup>1/2</sup>', value: Q },
+                { magnitude: 'Fuerza', symbolHtml: 'λ<sub>F</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>g</sub> · λ<sub>L</sub><sup>3</sup>', value: F },
+                { magnitude: 'Presión', symbolHtml: 'λ<sub>p</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>g</sub> · λ<sub>L</sub>', value: p },
+                { magnitude: 'Potencia', symbolHtml: 'λ<sub>P</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>g</sub><sup>3/2</sup> · λ<sub>L</sub><sup>7/2</sup>', value: P }
+            ];
 
-            // Check Reynolds conflict with same fluid
-            const Re_ratio = (rho_ratio * v_ratio * L_ratio) / mu_ratio;
+            const Re_ratio = (rho * v * L) / mu;
             if (Math.abs(Re_ratio - 1.0) > 0.001) {
+                const reqNu = Math.pow(L, 1.5) * Math.sqrt(g);
                 res.conflict = {
-                    type: "Conflicto Froude - Reynolds",
+                    type: 'Conflicto de similitud Froude–Reynolds',
+                    ratioLabel: 'Re_m / Re_p',
                     ratio: Re_ratio,
-                    explanation: `Para satisfacer semejanza de Froude, la relación de velocidades es lambda_v = sqrt(lambda_L) = ${v_ratio.toFixed(4)}. Sin embargo, la razón de números de Reynolds resultante es Re_m / Re_p = ${Re_ratio.toFixed(4)} != 1. En un canal de remolque naval con agua, es imposible satisfacer ambos simultáneamente (requeriría un fluido con viscosidad cinemática nu_m = nu_p * (lambda_L)^1.5, inalcanzable prácticamente). Solución de William Froude: medir arrastre total, sustraer resistencia de fricción calculada analíticamente, escalar la resistencia de olas por Froude, y recomponer el total del prototipo.`
+                    explanation: `Con λ_v = ${SimilarityEngine.fmtNum(v)}, la relación resultante de números de Reynolds es Re_m / Re_p = ${SimilarityEngine.fmtNum(Re_ratio)} ≠ 1. Igualar ambos criterios simultáneamente exigiría un fluido de ensayo con razón de viscosidad cinemática λ_ν = λ_L^(3/2) · λ_g^(1/2) = ${SimilarityEngine.fmtNum(reqNu)}. En hidrodinámica naval se aplica la hipótesis de descomposición de Froude (C_T = C_F(Re) + C_W(Fr)).`
                 };
             }
         } else if (criterion === 'reynolds') {
-            // Re_m = Re_p => rho_m * v_m * L_m / mu_m = rho_p * v_p * L_p / mu_p
-            // lambda_v = (lambda_mu / lambda_rho) / lambda_L
-            const v_ratio = (mu_ratio / rho_ratio) / L_ratio;
-            const t_ratio = L_ratio / v_ratio;
-            const a_ratio = v_ratio / t_ratio;
-            const Q_ratio = L_ratio ** 2 * v_ratio;
-            const F_ratio = rho_ratio * (v_ratio ** 2) * (L_ratio ** 2);
-            const p_ratio = rho_ratio * (v_ratio ** 2);
-            const P_ratio = F_ratio * v_ratio;
+            res.criterionLabel = 'Similitud de Reynolds (Re_m = Re_p)';
+            const v = (mu / rho) / L;
+            const t = L / v;
+            const a = v / t;
+            const Q = (L ** 2) * v;
+            const F = rho * (v ** 2) * (L ** 2);
+            const p = rho * (v ** 2);
+            const P = F * v;
 
-            res.scales = {
-                lambda_v: v_ratio,
-                lambda_t: t_ratio,
-                lambda_a: a_ratio,
-                lambda_Q: Q_ratio,
-                lambda_F: F_ratio,
-                lambda_p: p_ratio,
-                lambda_P: P_ratio
-            };
+            res.scales = { lambda_v: v, lambda_t: t, lambda_a: a, lambda_Q: Q, lambda_F: F, lambda_p: p, lambda_P: P };
+            res.rows = [
+                { magnitude: 'Longitud', symbolHtml: 'λ<sub>L</sub>', formulaHtml: 'L<sub>m</sub> / L<sub>p</sub> (dato)', value: L },
+                { magnitude: 'Velocidad', symbolHtml: 'λ<sub>v</sub>', formulaHtml: '(λ<sub>μ</sub> / λ<sub>ρ</sub>) · λ<sub>L</sub><sup>−1</sup>', value: v },
+                { magnitude: 'Tiempo', symbolHtml: 'λ<sub>t</sub>', formulaHtml: '(λ<sub>ρ</sub> / λ<sub>μ</sub>) · λ<sub>L</sub><sup>2</sup>', value: t },
+                { magnitude: 'Aceleración', symbolHtml: 'λ<sub>a</sub>', formulaHtml: '(λ<sub>μ</sub> / λ<sub>ρ</sub>)<sup>2</sup> · λ<sub>L</sub><sup>−3</sup>', value: a },
+                { magnitude: 'Caudal volumétrico', symbolHtml: 'λ<sub>Q</sub>', formulaHtml: '(λ<sub>μ</sub> / λ<sub>ρ</sub>) · λ<sub>L</sub>', value: Q },
+                { magnitude: 'Fuerza', symbolHtml: 'λ<sub>F</sub>', formulaHtml: 'λ<sub>μ</sub><sup>2</sup> / λ<sub>ρ</sub>', value: F },
+                { magnitude: 'Presión', symbolHtml: 'λ<sub>p</sub>', formulaHtml: '(λ<sub>μ</sub><sup>2</sup> / λ<sub>ρ</sub>) · λ<sub>L</sub><sup>−2</sup>', value: p },
+                { magnitude: 'Potencia', symbolHtml: 'λ<sub>P</sub>', formulaHtml: '(λ<sub>μ</sub><sup>3</sup> / λ<sub>ρ</sub><sup>2</sup>) · λ<sub>L</sub><sup>−1</sup>', value: P }
+            ];
 
-            const Fr_ratio = v_ratio / Math.sqrt(g_ratio * L_ratio);
+            const Fr_ratio = v / Math.sqrt(g * L);
             if (Math.abs(Fr_ratio - 1.0) > 0.001) {
                 res.conflict = {
-                    type: "Conflicto Reynolds - Froude",
+                    type: 'Conflicto de similitud Reynolds–Froude',
+                    ratioLabel: 'Fr_m / Fr_p',
                     ratio: Fr_ratio,
-                    explanation: `Para satisfacer semejanza de Reynolds con el mismo fluido, la velocidad del modelo debe ser inversamente proporcional a su escala (lambda_v = 1 / lambda_L = ${v_ratio.toFixed(4)}). Esto distorsiona masivamente el número de Froude (Fr_m / Fr_p = ${Fr_ratio.toFixed(4)}), produciendo una alteración severa del régimen de olas si existe superficie libre.`
+                    explanation: `Mantener Re constante exige λ_v = ${SimilarityEngine.fmtNum(v)}, lo que distorsiona el número de Froude a Fr_m / Fr_p = ${SimilarityEngine.fmtNum(Fr_ratio)} ≠ 1. Esto invalida la similitud gravitatoria si existe superficie libre; en flujos completamente sumergidos o internos sin cavitación, la gravedad no gobierna el campo dinámico.`
                 };
             }
         } else if (criterion === 'mach') {
-            // Ma_m = Ma_p => lambda_v = lambda_c = 1 (en el mismo gas y temperatura)
-            const v_ratio = 1.0;
-            const t_ratio = L_ratio / v_ratio;
-            const a_ratio = 1.0 / L_ratio;
-            const Q_ratio = (L_ratio ** 2) * v_ratio;
-            const F_ratio = rho_ratio * (v_ratio ** 2) * (L_ratio ** 2);
-            const p_ratio = rho_ratio * (v_ratio ** 2);
-            const P_ratio = F_ratio * v_ratio;
+            res.criterionLabel = 'Similitud de Mach (Ma_m = Ma_p, igual velocidad del sonido λ_c = 1)';
+            const v = 1.0;
+            const t = L / v;
+            const a = 1.0 / L;
+            const Q = (L ** 2) * v;
+            const F = rho * (v ** 2) * (L ** 2);
+            const p = rho * (v ** 2);
+            const P = F * v;
 
-            res.scales = {
-                lambda_v: v_ratio,
-                lambda_t: t_ratio,
-                lambda_a: a_ratio,
-                lambda_Q: Q_ratio,
-                lambda_F: F_ratio,
-                lambda_p: p_ratio,
-                lambda_P: P_ratio
-            };
+            res.scales = { lambda_v: v, lambda_t: t, lambda_a: a, lambda_Q: Q, lambda_F: F, lambda_p: p, lambda_P: P };
+            res.rows = [
+                { magnitude: 'Longitud', symbolHtml: 'λ<sub>L</sub>', formulaHtml: 'L<sub>m</sub> / L<sub>p</sub> (dato)', value: L },
+                { magnitude: 'Velocidad', symbolHtml: 'λ<sub>v</sub>', formulaHtml: 'λ<sub>c</sub> = 1', value: v },
+                { magnitude: 'Tiempo', symbolHtml: 'λ<sub>t</sub>', formulaHtml: 'λ<sub>L</sub>', value: t },
+                { magnitude: 'Aceleración', symbolHtml: 'λ<sub>a</sub>', formulaHtml: 'λ<sub>L</sub><sup>−1</sup>', value: a },
+                { magnitude: 'Caudal volumétrico', symbolHtml: 'λ<sub>Q</sub>', formulaHtml: 'λ<sub>L</sub><sup>2</sup>', value: Q },
+                { magnitude: 'Fuerza', symbolHtml: 'λ<sub>F</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>L</sub><sup>2</sup>', value: F },
+                { magnitude: 'Presión', symbolHtml: 'λ<sub>p</sub>', formulaHtml: 'λ<sub>ρ</sub>', value: p },
+                { magnitude: 'Potencia', symbolHtml: 'λ<sub>P</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>L</sub><sup>2</sup>', value: P }
+            ];
+
+            const Re_ratio = (rho * v * L) / mu;
+            if (Math.abs(Re_ratio - 1.0) > 0.001) {
+                res.conflict = {
+                    type: 'Conflicto de similitud Mach–Reynolds',
+                    ratioLabel: 'Re_m / Re_p',
+                    ratio: Re_ratio,
+                    explanation: `Con λ_v = 1, la razón de Reynolds resulta Re_m / Re_p = ${SimilarityEngine.fmtNum(Re_ratio)} ≠ 1. En túneles aerodinámicos transónicos/supersónicos se compensa elevando la densidad del gas (túneles presurizados) o reduciendo la temperatura y viscosidad (túneles criogénicos, λ_ρ / λ_μ = 1 / λ_L).`
+                };
+            }
+        } else {
+            throw new Error(`Criterio de similitud desconocido: '${criterion}'.`);
         }
 
         return res;
@@ -862,6 +1248,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         Rational,
         Dimension,
+        CatalogMatcher,
         DimensionalMatrix,
         EquationParser,
         PowerLawSolver,

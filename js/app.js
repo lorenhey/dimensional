@@ -1,91 +1,176 @@
 /**
- * dimensional - Controlador Principal de la Aplicación Web
- * Loren Hey - Antigravity
+ * dimensional — Controlador principal de la interfaz web.
+ * Dominio público — CC0 1.0 Universal.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    initTabs();
+    initTheme();
+    initNavigation();
     initLab();
     initChecker();
     initSimilarity();
     initSynthesizer();
     initCatalog();
-    initTerminal();
-    
-    // Render initial math
-    if (window.renderMathInElement) {
-        renderMathInElement(document.body, {
-            delimiters: [
-                { left: "$$", right: "$$", display: true },
-                { left: "$", right: "$", display: false }
-            ]
-        });
-    }
 });
 
 /* =========================================================================
-   TABS CONTROLLER
+   TEMA: SISTEMA (DEFAULT) / CLARO / OSCURO
    ========================================================================= */
-function initTabs() {
-    const tabButtons = document.querySelectorAll('.nav-tab-btn');
-    const tabPanels = document.querySelectorAll('.tab-panel');
+const THEME_STORAGE_KEY = 'dimensional-theme';
 
-    tabButtons.forEach(btn => {
+function initTheme() {
+    const buttons = document.querySelectorAll('[data-theme-choice]');
+    const saved = readSavedTheme();
+    applyTheme(saved, false);
+
+    buttons.forEach(btn => {
         btn.addEventListener('click', () => {
-            const targetId = btn.getAttribute('data-tab');
-            tabButtons.forEach(b => b.classList.remove('active'));
-            tabPanels.forEach(p => p.classList.remove('active'));
-
-            btn.classList.add('active');
-            const targetPanel = document.getElementById(targetId);
-            if (targetPanel) {
-                targetPanel.classList.add('active');
-                if (window.renderMathInElement) {
-                    renderMathInElement(targetPanel, {
-                        delimiters: [
-                            { left: "$$", right: "$$", display: true },
-                            { left: "$", right: "$", display: false }
-                        ]
-                    });
-                }
-            }
+            const choice = btn.getAttribute('data-theme-choice');
+            applyTheme(choice, true);
         });
+    });
+
+    // Escuchar cambios del sistema cuando el modo activo es 'system'
+    if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onSystemChange = () => {
+            if ((document.documentElement.dataset.theme || 'system') === 'system') {
+                updateThemeButtons('system');
+            }
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onSystemChange);
+    }
+}
+
+function readSavedTheme() {
+    try {
+        const v = localStorage.getItem(THEME_STORAGE_KEY);
+        if (v === 'light' || v === 'dark' || v === 'system') return v;
+    } catch (_) { /* modo privado / sin storage */ }
+    return 'system';
+}
+
+function applyTheme(choice, persist) {
+    const mode = (choice === 'light' || choice === 'dark' || choice === 'system') ? choice : 'system';
+    document.documentElement.dataset.theme = mode;
+    if (persist) {
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, mode);
+        } catch (_) { /* noop */ }
+    }
+    updateThemeButtons(mode);
+}
+
+function updateThemeButtons(mode) {
+    document.querySelectorAll('[data-theme-choice]').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-theme-choice') === mode;
+        btn.setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+        btn.classList.toggle('is-active', isCurrent);
     });
 }
 
 /* =========================================================================
-   LABORATORIO BUCKINGHAM PI
+   NAVEGACIÓN LATERAL POR SECCIONES
+   ========================================================================= */
+function initNavigation() {
+    const navLinks = document.querySelectorAll('.side-nav-link');
+    const sections = document.querySelectorAll('.work-section');
+
+    function activate(sectionId, updateHash) {
+        const target = document.getElementById(sectionId);
+        if (!target) return;
+
+        sections.forEach(sec => sec.classList.toggle('is-active', sec.id === sectionId));
+        navLinks.forEach(link => {
+            const match = link.getAttribute('data-section') === sectionId;
+            link.classList.toggle('is-active', match);
+            if (match) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+
+        if (updateHash && history.replaceState) {
+            history.replaceState(null, '', `#${sectionId.replace(/^sec-/, '')}`);
+        }
+    }
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const id = link.getAttribute('data-section');
+            activate(id, true);
+        });
+    });
+
+    // Soportar ancla inicial en la URL (ej. #checker)
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash && document.getElementById(`sec-${hash}`)) {
+        activate(`sec-${hash}`, false);
+    }
+}
+
+/* =========================================================================
+   UTILIDAD DE BÚSQUEDA DE MAGNITUDES
+   ========================================================================= */
+function findQuantity(idOrSymbol) {
+    return PHYSICAL_QUANTITIES.find(q =>
+        q.id === idOrSymbol ||
+        q.symbol === idOrSymbol ||
+        (q.aliases && q.aliases.includes(idOrSymbol))
+    );
+}
+
+function makeQuantityRecord(q) {
+    return {
+        id: q.id,
+        name: q.name,
+        symbol: q.symbol,
+        html: q.html,
+        latex: q.latex,
+        unit: q.unit,
+        dimension: new Dimension(q.dimension)
+    };
+}
+
+function formatScaleNumber(val) {
+    if (!Number.isFinite(val)) return '—';
+    const abs = Math.abs(val);
+    if (abs === 0) return '0';
+    if (abs >= 1e-3 && abs < 1e4) {
+        return Number(val.toPrecision(5)).toString();
+    }
+    return val.toExponential(4);
+}
+
+/* =========================================================================
+   SECCIÓN 1: TEOREMA PI DE BUCKINGHAM
    ========================================================================= */
 let currentLabQuantities = [];
-let currentMatrixObj = null;
 
 function initLab() {
     const presetSelect = document.getElementById('lab-preset-select');
     const quantitySelect = document.getElementById('lab-add-quantity-select');
     const btnAddQuantity = document.getElementById('btn-lab-add-q');
-    const btnCompute = document.getElementById('btn-lab-compute');
     const btnReset = document.getElementById('btn-lab-reset');
+    const feedback = document.getElementById('lab-feedback');
 
-    // Populate preset select
     ENGINEERING_PRESETS.forEach(p => {
         const opt = document.createElement('option');
         opt.value = p.id;
-        opt.textContent = `${p.title}`;
+        opt.textContent = p.title;
         presetSelect.appendChild(opt);
     });
 
-    // Populate quantity select
     PHYSICAL_QUANTITIES.forEach(q => {
         const opt = document.createElement('option');
         opt.value = q.id;
-        opt.textContent = `${q.name} (${q.symbol}) - [${new Dimension(q.dimension).toString()}]`;
+        opt.textContent = `${q.name} (${q.symbol}) — ${new Dimension(q.dimension).toString()}`;
         quantitySelect.appendChild(opt);
     });
 
     presetSelect.addEventListener('change', () => {
-        const pId = presetSelect.value;
-        if (!pId) return;
-        loadPreset(pId);
+        if (feedback) feedback.textContent = '';
+        if (!presetSelect.value) return;
+        loadPreset(presetSelect.value);
     });
 
     btnAddQuantity.addEventListener('click', () => {
@@ -94,27 +179,19 @@ function initLab() {
         addQuantityToLab(qId);
     });
 
-    btnCompute.addEventListener('click', () => {
-        recomputeLab();
-    });
-
     btnReset.addEventListener('click', () => {
         currentLabQuantities = [];
-        renderLabChips();
+        presetSelect.value = '';
+        const theoryBox = document.getElementById('lab-preset-theory');
+        if (theoryBox) theoryBox.innerHTML = '';
+        if (feedback) feedback.textContent = 'Lista de variables vaciada.';
+        renderLabVariables();
         clearLabOutputs();
-        showToast("Variables reiniciadas.", "info");
     });
 
-    // Load default preset: Arrastre en Esfera
+    // Caso inicial: arrastre en esfera
+    presetSelect.value = 'drag_sphere';
     loadPreset('drag_sphere');
-}
-
-function findQuantity(idOrSymbol) {
-    return PHYSICAL_QUANTITIES.find(q => 
-        q.id === idOrSymbol || 
-        q.symbol === idOrSymbol || 
-        (q.aliases && q.aliases.includes(idOrSymbol))
-    );
 }
 
 function loadPreset(presetId) {
@@ -124,83 +201,75 @@ function loadPreset(presetId) {
     currentLabQuantities = [];
     preset.quantities.forEach(qRef => {
         const found = findQuantity(qRef);
-        if (found) {
-            currentLabQuantities.push({
-                id: found.id,
-                name: found.name,
-                symbol: found.symbol,
-                dimension: new Dimension(found.dimension)
-            });
-        }
+        if (found) currentLabQuantities.push(makeQuantityRecord(found));
     });
 
-    // Update preset theory box
     const theoryBox = document.getElementById('lab-preset-theory');
     if (theoryBox) {
         theoryBox.innerHTML = `
-            <div class="theory-callout">
-                <h4><i class="fas fa-microscope"></i> ${preset.title}</h4>
-                <p>${preset.description}</p>
-                <div class="theory-details">
-                    <p><strong>Fundamento Físico:</strong> ${preset.theory}</p>
-                </div>
-            </div>
+            <p class="preset-summary">
+                <strong>${escapeHtml(preset.title)}:</strong> ${escapeHtml(preset.description)}
+                <span class="preset-theory-detail">${escapeHtml(preset.theory)}</span>
+            </p>
         `;
     }
 
-    renderLabChips();
+    renderLabVariables();
     recomputeLab();
 }
 
 function addQuantityToLab(qId) {
+    const feedback = document.getElementById('lab-feedback');
     const found = findQuantity(qId);
     if (!found) return;
 
-    // Check duplicate
     if (currentLabQuantities.some(q => q.id === found.id)) {
-        showToast(`La variable '${found.name}' ya está en el sistema.`, "warning");
+        if (feedback) feedback.textContent = `La magnitud «${found.name}» ya figura en el sistema.`;
         return;
     }
 
-    currentLabQuantities.push({
-        id: found.id,
-        name: found.name,
-        symbol: found.symbol,
-        dimension: new Dimension(found.dimension)
-    });
-
-    renderLabChips();
+    currentLabQuantities.push(makeQuantityRecord(found));
+    if (feedback) feedback.textContent = '';
+    renderLabVariables();
     recomputeLab();
-    showToast(`Variable añadida: ${found.name} (${found.symbol})`, "success");
 }
 
 function removeQuantityFromLab(index) {
+    const feedback = document.getElementById('lab-feedback');
+    if (feedback) feedback.textContent = '';
     currentLabQuantities.splice(index, 1);
-    renderLabChips();
+    renderLabVariables();
     recomputeLab();
 }
 
-function renderLabChips() {
-    const container = document.getElementById('lab-chips-container');
+function renderLabVariables() {
+    const container = document.getElementById('lab-vars-container');
     if (!container) return;
 
     if (currentLabQuantities.length === 0) {
-        container.innerHTML = `<span class="empty-chips-msg">No hay variables seleccionadas. Seleccioná una o cargá un preset.</span>`;
+        container.innerHTML = '<p class="muted-note">Sin variables seleccionadas. Elegí un caso de referencia o añadí magnitudes del catálogo.</p>';
         return;
     }
 
-    let html = '';
+    let html = '<ul class="var-list">';
     currentLabQuantities.forEach((q, idx) => {
         html += `
-            <div class="quantity-chip" data-idx="${idx}">
-                <span class="chip-symbol">${q.symbol}</span>
-                <span class="chip-name">${q.name}</span>
-                <span class="chip-dim">${q.dimension.toString()}</span>
-                <button type="button" class="chip-remove-btn" onclick="removeQuantityFromLab(${idx})" title="Eliminar variable">&times;</button>
-            </div>
+            <li class="var-item">
+                <span class="var-sym">${q.html}</span>
+                <span class="var-name">${escapeHtml(q.name)}</span>
+                <span class="var-dim">${q.dimension.toHtml()}</span>
+                <button type="button" class="btn-remove-var" data-remove-idx="${idx}" aria-label="Quitar ${escapeHtml(q.name)}">Quitar</button>
+            </li>
         `;
     });
+    html += '</ul>';
     container.innerHTML = html;
+
+    container.querySelectorAll('.btn-remove-var').forEach(btn => {
+        btn.addEventListener('click', () => {
+            removeQuantityFromLab(Number(btn.getAttribute('data-remove-idx')));
+        });
+    });
 }
 
 function recomputeLab() {
@@ -209,368 +278,418 @@ function recomputeLab() {
         return;
     }
 
-    currentMatrixObj = new DimensionalMatrix(currentLabQuantities);
-
-    // Update summary counters
-    document.getElementById('stat-num-vars').textContent = currentMatrixObj.n;
-    document.getElementById('stat-num-dims').textContent = currentMatrixObj.m;
-    document.getElementById('stat-rank').textContent = currentMatrixObj.analysis.rank;
-    document.getElementById('stat-num-groups').textContent = currentMatrixObj.analysis.numGroups;
-
-    // Render Matrix Table
-    MatrixRenderer.renderMatrixTable('lab-matrix-display', currentMatrixObj);
-
-    // Render RREF Table
-    MatrixRenderer.renderRrefTable('lab-rref-display', currentMatrixObj.analysis, currentMatrixObj.activeDimensions, currentMatrixObj.variables);
-
-    // Render Pi Cards
-    MatrixRenderer.renderPiCards('lab-pi-results', currentMatrixObj.analysis.groups);
-
-    // Render Math
-    if (window.renderMathInElement) {
-        renderMathInElement(document.getElementById('tab-lab'), {
-            delimiters: [
-                { left: "$$", right: "$$", display: true },
-                { left: "$", right: "$", display: false }
-            ]
-        });
-    }
+    const matrixObj = new DimensionalMatrix(currentLabQuantities);
+    MatrixRenderer.renderPiGroups('lab-pi-results', matrixObj.analysis.groups);
+    MatrixRenderer.renderMatrixTable('lab-matrix-display', matrixObj);
+    MatrixRenderer.renderRrefTable('lab-rref-display', matrixObj.analysis, matrixObj.quantities);
 }
 
 function clearLabOutputs() {
-    document.getElementById('stat-num-vars').textContent = '0';
-    document.getElementById('stat-num-dims').textContent = '0';
-    document.getElementById('stat-rank').textContent = '0';
-    document.getElementById('stat-num-groups').textContent = '0';
-    document.getElementById('lab-matrix-display').innerHTML = '<p class="text-muted">Esperando variables...</p>';
-    document.getElementById('lab-rref-display').innerHTML = '<p class="text-muted">Esperando variables...</p>';
-    document.getElementById('lab-pi-results').innerHTML = '<p class="text-muted">Esperando variables...</p>';
+    document.getElementById('lab-pi-results').innerHTML = '<p class="muted-note">Añadí al menos dos magnitudes dimensionales para calcular el espacio nulo.</p>';
+    document.getElementById('lab-matrix-display').innerHTML = '<p class="muted-note">Sin datos.</p>';
+    document.getElementById('lab-rref-display').innerHTML = '<p class="muted-note">Sin datos.</p>';
 }
 
 /* =========================================================================
-   VERIFICADOR DE HOMOGENEIDAD
+   SECCIÓN 2: HOMOGENEIDAD Y EVALUACIÓN DE EXPRESIONES
    ========================================================================= */
 function initChecker() {
     const inputEq = document.getElementById('checker-input-equation');
     const btnCheck = document.getElementById('btn-checker-run');
-    const resultBox = document.getElementById('checker-result-box');
     const presetButtons = document.querySelectorAll('.checker-preset-btn');
 
-    btnCheck.addEventListener('click', () => {
-        const eqStr = inputEq.value.trim();
-        if (!eqStr) {
-            showToast("Ingresá una ecuación para verificar.", "warning");
+    const run = () => {
+        const text = inputEq.value.trim();
+        if (!text) {
+            document.getElementById('checker-result-box').innerHTML = '<p class="muted-note">Ingresá una ecuación (con «=») o una expresión algebraica para evaluar.</p>';
             return;
         }
-        runChecker(eqStr);
-    });
+        runCheckerOrExpression(text);
+    };
 
+    btnCheck.addEventListener('click', run);
     inputEq.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
-            btnCheck.click();
+            e.preventDefault();
+            run();
         }
     });
 
     presetButtons.forEach(b => {
         b.addEventListener('click', () => {
             inputEq.value = b.getAttribute('data-eq');
-            btnCheck.click();
+            run();
         });
     });
+
+    run();
 }
 
-function runChecker(equationStr) {
-    const resultBox = document.getElementById('checker-result-box');
-    try {
-        const res = EquationParser.checkEquation(equationStr);
-        let badgeHtml = '';
-        let msgHtml = '';
+function formatCompatibleList(matches) {
+    if (!matches || matches.length === 0) return 'Sin coincidencia directa en el catálogo';
+    return matches.map(m => `${escapeHtml(m.name)} (${m.html}, ${escapeHtml(m.unit)})`).join('; ');
+}
 
-        if (res.isHomogeneous) {
-            badgeHtml = `<div class="status-badge success"><i class="fas fa-check-circle"></i> Ecuación Dimensionalmente Homogénea (Consistente)</div>`;
-            msgHtml = `
-                <p class="checker-explanation text-success">
-                    Cumple estrictamente el <strong>Principio de Homogeneidad Dimensional de Fourier</strong>.
-                    Ambos miembros de la igualdad poseen idéntica representación en las dimensiones base del Sistema Internacional:
-                </p>
+function runCheckerOrExpression(rawInput) {
+    const resultBox = document.getElementById('checker-result-box');
+
+    try {
+        if (rawInput.includes('=')) {
+            const res = EquationParser.checkEquation(rawInput);
+            const statusClass = res.isHomogeneous ? 'status-ok' : 'status-err';
+            const statusText = res.isHomogeneous
+                ? 'Dimensionalmente homogénea (consistente)'
+                : 'Dimensionalmente heterogénea (inconsistente)';
+
+            let diffBlock = '';
+            if (!res.isHomogeneous) {
+                diffBlock = `
+                    <dl class="diag-dl">
+                        <dt>Factor dimensional faltante ([LHS] / [RHS])</dt>
+                        <dd><code>${res.diffDim.toHtml()}</code> — ${formatCompatibleList(res.diffMatches)}</dd>
+                    </dl>
+                `;
+            }
+
+            resultBox.innerHTML = `
+                <p class="result-status ${statusClass}"><strong>Estado:</strong> ${statusText}</p>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Miembro</th>
+                                <th scope="col">Expresión</th>
+                                <th scope="col">Dimensión SI</th>
+                                <th scope="col">Magnitudes compatibles</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th scope="row">Izquierdo (LHS)</th>
+                                <td><code>${escapeHtml(res.lhsStr)}</code></td>
+                                <td class="mono-cell">${res.lhsDim.toHtml()}</td>
+                                <td>${formatCompatibleList(res.lhsMatches)}</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Derecho (RHS)</th>
+                                <td><code>${escapeHtml(res.rhsStr)}</code></td>
+                                <td class="mono-cell">${res.rhsDim.toHtml()}</td>
+                                <td>${formatCompatibleList(res.rhsMatches)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                ${diffBlock}
             `;
         } else {
-            badgeHtml = `<div class="status-badge error"><i class="fas fa-times-circle"></i> Inconsistencia Dimensional (Heterogénea)</div>`;
-            msgHtml = `
-                <p class="checker-explanation text-error">
-                    <strong>Violación dimensional:</strong> El miembro izquierdo y el miembro derecho representan magnitudes físicas de naturaleza incompatible. No pueden igualarse físicamente.
-                </p>
-            `;
-        }
-
-        resultBox.innerHTML = `
-            ${badgeHtml}
-            ${msgHtml}
-            <div class="checker-comparison-grid">
-                <div class="checker-side-card">
-                    <div class="side-title">Miembro Izquierdo (LHS)</div>
-                    <div class="side-expr">$$${res.lhsStr}$$</div>
-                    <div class="side-dim">Dimensión: $$[${res.lhsLatex}]$$</div>
-                    <div class="side-text-dim"><code>${res.lhsString}</code></div>
-                </div>
-                <div class="checker-side-card">
-                    <div class="side-title">Miembro Derecho (RHS)</div>
-                    <div class="side-expr">$$${res.rhsStr}$$</div>
-                    <div class="side-dim">Dimensión: $$[${res.rhsLatex}]$$</div>
-                    <div class="side-text-dim"><code>${res.rhsString}</code></div>
-                </div>
-            </div>
-        `;
-
-        if (window.renderMathInElement) {
-            renderMathInElement(resultBox, {
-                delimiters: [
-                    { left: "$$", right: "$$", display: true },
-                    { left: "$", right: "$", display: false }
-                ]
+            const res = EquationParser.analyzeExpression(rawInput);
+            const uniqueTerms = [];
+            const seen = new Set();
+            res.terms.forEach(t => {
+                if (!seen.has(t.token)) {
+                    seen.add(t.token);
+                    uniqueTerms.push(t);
+                }
             });
+
+            let recHtml = '';
+            if (res.isDimensionless) {
+                if (res.dimensionlessMatch) {
+                    const m = res.dimensionlessMatch;
+                    recHtml = `
+                        <dt>Reconocimiento algebraico</dt>
+                        <dd><strong>${escapeHtml(m.relationText)}</strong> — ${escapeHtml(m.number.physicalRatio)}. ${escapeHtml(m.number.interpretation)}</dd>
+                    `;
+                } else {
+                    recHtml = `
+                        <dt>Reconocimiento algebraico</dt>
+                        <dd>Expresión adimensional [1] sin equivalencia registrada en el catálogo base.</dd>
+                    `;
+                }
+            }
+
+            let termsTable = '';
+            if (uniqueTerms.length > 0) {
+                termsTable = `
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <caption>Variables identificadas en la expresión</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Token</th>
+                                    <th scope="col">Magnitud</th>
+                                    <th scope="col">Dimensión</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${uniqueTerms.map(t => `
+                                    <tr>
+                                        <td class="mono-cell"><code>${escapeHtml(t.token)}</code></td>
+                                        <td>${t.name ? escapeHtml(t.name) : 'Definida en contexto'}</td>
+                                        <td class="mono-cell">${t.dim.toHtml()}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+
+            resultBox.innerHTML = `
+                <p class="result-status status-ok"><strong>Evaluación dimensional de expresión</strong></p>
+                <dl class="diag-dl">
+                    <dt>Expresión</dt>
+                    <dd><code>${escapeHtml(res.expression)}</code></dd>
+                    <dt>Dimensión resultante</dt>
+                    <dd class="mono-cell">${res.dim.toHtml()} ${res.isDimensionless ? '(adimensional)' : ''}</dd>
+                    <dt>Magnitudes compatibles</dt>
+                    <dd>${res.isDimensionless ? 'Adimensional [1]' : formatCompatibleList(res.compatibleQuantities)}</dd>
+                    ${recHtml}
+                </dl>
+                ${termsTable}
+            `;
         }
     } catch (err) {
         resultBox.innerHTML = `
-            <div class="status-badge error"><i class="fas fa-exclamation-triangle"></i> Error de Evaluación</div>
-            <p class="checker-error-msg">${err.message}</p>
+            <p class="result-status status-err"><strong>Error dimensional o sintáctico:</strong> ${escapeHtml(err.message)}</p>
         `;
     }
 }
 
 /* =========================================================================
-   ESTUDIO DE SIMILITUD FÍSICA Y LEYES DE ESCALA
+   SECCIÓN 3: SIMILITUD FÍSICA Y LEYES DE ESCALA
    ========================================================================= */
 function initSimilarity() {
+    const form = document.getElementById('sim-form');
     const selectCriterion = document.getElementById('sim-criterion');
     const inputLambdaL = document.getElementById('sim-lambda-L');
     const inputLambdaRho = document.getElementById('sim-lambda-rho');
     const inputLambdaG = document.getElementById('sim-lambda-g');
     const inputLambdaMu = document.getElementById('sim-lambda-mu');
-    const btnSolve = document.getElementById('btn-sim-solve');
     const resultsContainer = document.getElementById('sim-results-container');
 
-    btnSolve.addEventListener('click', () => {
-        const criterion = selectCriterion.value;
-        const lambda_L = parseFloat(inputLambdaL.value);
-        const lambda_rho = parseFloat(inputLambdaRho.value);
-        const lambda_g = parseFloat(inputLambdaG.value);
-        const lambda_mu = parseFloat(inputLambdaMu.value);
-
+    function solve() {
         try {
             const sim = SimilarityEngine.solveScaling({
-                criterion,
-                lambda_L,
-                lambda_rho,
-                lambda_g,
-                lambda_mu
+                criterion: selectCriterion.value,
+                lambda_L: inputLambdaL.value,
+                lambda_rho: inputLambdaRho.value,
+                lambda_g: inputLambdaG.value,
+                lambda_mu: inputLambdaMu.value
             });
             renderSimilarityResults(sim);
         } catch (e) {
-            resultsContainer.innerHTML = `<div class="status-badge error">${e.message}</div>`;
+            resultsContainer.innerHTML = `<p class="result-status status-err"><strong>Error:</strong> ${escapeHtml(e.message)}</p>`;
         }
+    }
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        solve();
     });
 
-    // Run initial
-    btnSolve.click();
+    selectCriterion.addEventListener('change', solve);
+    solve();
 }
 
 function renderSimilarityResults(sim) {
     const container = document.getElementById('sim-results-container');
-    const s = sim.scales;
 
     let conflictHtml = '';
     if (sim.conflict) {
         conflictHtml = `
-            <div class="conflict-alert-card">
-                <div class="conflict-title"><i class="fas fa-exclamation-triangle"></i> ${sim.conflict.type}</div>
-                <p>${sim.conflict.explanation}</p>
+            <div class="conflict-note">
+                <p class="result-status status-warn"><strong>${escapeHtml(sim.conflict.type)}</strong> (${escapeHtml(sim.conflict.ratioLabel)} = ${formatScaleNumber(sim.conflict.ratio)})</p>
+                <p>${escapeHtml(sim.conflict.explanation)}</p>
             </div>
         `;
     }
 
-    let scalesGrid = `
-        <div class="scales-summary-grid">
-            <div class="scale-item">
-                <span class="scale-label">Escala Geométrica (Longitud)</span>
-                <span class="scale-math">$$\\lambda_L = \\frac{L_m}{L_p}$$</span>
-                <span class="scale-val">${sim.lambda_L.toExponential(4)}</span>
-            </div>
-            <div class="scale-item highlight">
-                <span class="scale-label">Escala Cinemática (Velocidad)</span>
-                <span class="scale-math">$$\\lambda_v = \\frac{v_m}{v_p}$$</span>
-                <span class="scale-val">${s.lambda_v.toFixed(4)}</span>
-            </div>
-            <div class="scale-item">
-                <span class="scale-label">Escala Temporal</span>
-                <span class="scale-math">$$\\lambda_t = \\frac{t_m}{t_p}$$</span>
-                <span class="scale-val">${s.lambda_t.toFixed(4)}</span>
-            </div>
-            <div class="scale-item">
-                <span class="scale-label">Escala de Caudal Volumétrico</span>
-                <span class="scale-math">$$\\lambda_Q = \\frac{Q_m}{Q_p}$$</span>
-                <span class="scale-val">${s.lambda_Q.toExponential(4)}</span>
-            </div>
-            <div class="scale-item highlight">
-                <span class="scale-label">Escala Dinámica (Fuerza)</span>
-                <span class="scale-math">$$\\lambda_F = \\frac{F_m}{F_p}$$</span>
-                <span class="scale-val">${s.lambda_F.toExponential(4)}</span>
-            </div>
-            <div class="scale-item">
-                <span class="scale-label">Escala de Presión</span>
-                <span class="scale-math">$$\\lambda_p = \\frac{p_m}{p_p}$$</span>
-                <span class="scale-val">${s.lambda_p.toExponential(4)}</span>
-            </div>
-            <div class="scale-item">
-                <span class="scale-label">Escala de Potencia</span>
-                <span class="scale-math">$$\\lambda_P = \\frac{P_m}{P_p}$$</span>
-                <span class="scale-val">${s.lambda_P.toExponential(4)}</span>
-            </div>
-        </div>
-    `;
+    const rowsHtml = sim.rows.map(r => `
+        <tr>
+            <th scope="row">${escapeHtml(r.magnitude)}</th>
+            <td class="mono-cell">${r.symbolHtml}</td>
+            <td class="mono-cell">${r.formulaHtml}</td>
+            <td class="num-cell">${formatScaleNumber(r.value)}</td>
+        </tr>
+    `).join('');
 
     container.innerHTML = `
         ${conflictHtml}
-        <h4 class="scales-section-title"><i class="fas fa-ruler-combined"></i> Factores de Escala de Similitud Calculados</h4>
-        ${scalesGrid}
+        <div class="table-scroll">
+            <table class="data-table">
+                <caption>${escapeHtml(sim.criterionLabel)} — Razones modelo / prototipo (λ<sub>X</sub> = X<sub>m</sub> / X<sub>p</sub>)</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Magnitud física</th>
+                        <th scope="col">Factor</th>
+                        <th scope="col">Ley de escala</th>
+                        <th scope="col" class="num-col">Valor numérico</th>
+                    </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        </div>
     `;
-
-    if (window.renderMathInElement) {
-        renderMathInElement(container, {
-            delimiters: [
-                { left: "$$", right: "$$", display: true },
-                { left: "$", right: "$", display: false }
-            ]
-        });
-    }
 }
 
 /* =========================================================================
-   SÍNTESIS DE LEYES DE POTENCIA
+   SECCIÓN 4: SÍNTESIS DE LEYES DE POTENCIA
    ========================================================================= */
 function initSynthesizer() {
     const selectTarget = document.getElementById('synth-target-select');
     const selectBasis = document.getElementById('synth-basis-select');
     const btnAddBasis = document.getElementById('btn-synth-add-basis');
     const btnSolve = document.getElementById('btn-synth-solve');
-    const basisChips = document.getElementById('synth-basis-chips');
+    const basisList = document.getElementById('synth-basis-list');
     const resultBox = document.getElementById('synth-result-box');
+    const presetContainer = document.getElementById('synth-presets');
 
     let selectedBasis = ['length', 'gravity'];
 
-    // Populate selects
     PHYSICAL_QUANTITIES.forEach(q => {
+        const label = `${q.name} (${q.symbol}) — ${new Dimension(q.dimension).toString()}`;
         const opt1 = document.createElement('option');
         opt1.value = q.id;
-        opt1.textContent = `${q.name} (${q.symbol})`;
+        opt1.textContent = label;
         selectTarget.appendChild(opt1);
 
         const opt2 = document.createElement('option');
         opt2.value = q.id;
-        opt2.textContent = `${q.name} (${q.symbol})`;
+        opt2.textContent = label;
         selectBasis.appendChild(opt2);
     });
 
     selectTarget.value = 'time';
 
-    function renderBasis() {
-        if (selectedBasis.length === 0) {
-            basisChips.innerHTML = '<span class="empty-chips-msg">Ninguna variable base seleccionada.</span>';
-            return;
-        }
-        let html = '';
-        selectedBasis.forEach((bId, idx) => {
-            const f = findQuantity(bId);
-            html += `
-                <div class="quantity-chip">
-                    <span class="chip-symbol">${f.symbol}</span>
-                    <span class="chip-name">${f.name}</span>
-                    <button type="button" class="chip-remove-btn" onclick="removeSynthBasis(${idx})">&times;</button>
-                </div>
-            `;
+    if (presetContainer && typeof POWER_LAW_PRESETS !== 'undefined') {
+        presetContainer.innerHTML = POWER_LAW_PRESETS.map(p =>
+            `<button type="button" class="btn-inline synth-preset-btn" data-preset="${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`
+        ).join('');
+        presetContainer.querySelectorAll('.synth-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const p = POWER_LAW_PRESETS.find(item => item.id === btn.getAttribute('data-preset'));
+                if (!p) return;
+                selectTarget.value = p.target;
+                selectedBasis = [...p.basis];
+                renderBasis();
+                solve();
+            });
         });
-        basisChips.innerHTML = html;
     }
 
-    window.removeSynthBasis = (idx) => {
-        selectedBasis.splice(idx, 1);
-        renderBasis();
-    };
+    function renderBasis() {
+        if (selectedBasis.length === 0) {
+            basisList.innerHTML = '<p class="muted-note">Ninguna variable base seleccionada.</p>';
+            return;
+        }
+        basisList.innerHTML = '<ul class="var-list">' + selectedBasis.map((bId, idx) => {
+            const f = findQuantity(bId);
+            const dim = new Dimension(f.dimension);
+            return `
+                <li class="var-item">
+                    <span class="var-sym">${f.html}</span>
+                    <span class="var-name">${escapeHtml(f.name)}</span>
+                    <span class="var-dim">${dim.toHtml()}</span>
+                    <button type="button" class="btn-remove-var" data-synth-remove="${idx}" aria-label="Quitar ${escapeHtml(f.name)}">Quitar</button>
+                </li>
+            `;
+        }).join('') + '</ul>';
+
+        basisList.querySelectorAll('[data-synth-remove]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedBasis.splice(Number(btn.getAttribute('data-synth-remove')), 1);
+                renderBasis();
+                solve();
+            });
+        });
+    }
+
+    function solve() {
+        const targetQ = findQuantity(selectTarget.value);
+        if (!targetQ) return;
+        const targetRec = makeQuantityRecord(targetQ);
+        const basisRecs = selectedBasis.map(id => makeQuantityRecord(findQuantity(id)));
+
+        const res = PowerLawSolver.solve(targetRec, basisRecs);
+        if (!res.possible) {
+            resultBox.innerHTML = `
+                <p class="result-status status-err"><strong>Síntesis imposible:</strong> ${escapeHtml(res.message)}</p>
+            `;
+            return;
+        }
+
+        let indeterminacyHtml = '';
+        if (!res.unique) {
+            const freeNames = res.freeVars.map(v => `${v.name} (${v.html})`).join(', ');
+            indeterminacyHtml = `
+                <p class="result-status status-warn">
+                    <strong>Sistema subdeterminado (${res.freeCount} grado${res.freeCount > 1 ? 's' : ''} de libertad):</strong>
+                    Las variables ${freeNames} permiten formar grupos adimensionales internos; la tabla muestra una solución particular fijando exponente libre igual a 0.
+                </p>
+            `;
+        }
+
+        const rowsHtml = res.entries.map(item => `
+            <tr>
+                <th scope="row">${item.html} — ${escapeHtml(item.name)}</th>
+                <td class="mono-cell">${item.dimension.toHtml()}</td>
+                <td class="num-cell">${item.exponent.toDisplay()}${item.isFree ? ' (libre)' : ''}</td>
+            </tr>
+        `).join('');
+
+        resultBox.innerHTML = `
+            <p class="result-status status-ok"><strong>Ley de potencia dimensionalmente compatible</strong></p>
+            ${indeterminacyHtml}
+            <div class="pi-formula-block">
+                <div class="math-display">${res.formulaHtml}</div>
+                <div class="pi-plain-mono"><code>LaTeX: ${escapeHtml(res.formulaLatex)}</code></div>
+            </div>
+            <p class="functional-note">
+                <strong>Alcance:</strong> El coeficiente adimensional <var>C</var> queda indeterminado por el análisis dimensional (por ejemplo, <var>C</var> = 2π en el período del péndulo simple).
+            </p>
+            <div class="table-scroll">
+                <table class="data-table">
+                    <caption>Exponentes racionales exactos</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Variable base</th>
+                            <th scope="col">Dimensión</th>
+                            <th scope="col" class="num-col">Exponente</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </div>
+        `;
+    }
 
     btnAddBasis.addEventListener('click', () => {
         const bId = selectBasis.value;
-        if (!selectedBasis.includes(bId)) {
+        if (bId && !selectedBasis.includes(bId)) {
             selectedBasis.push(bId);
             renderBasis();
+            solve();
         }
     });
 
-    btnSolve.addEventListener('click', () => {
-        const targetId = selectTarget.value;
-        const targetQ = findQuantity(targetId);
-        const basisQs = selectedBasis.map(id => {
-            const f = findQuantity(id);
-            return {
-                id: f.id,
-                name: f.name,
-                symbol: f.symbol,
-                dimension: new Dimension(f.dimension)
-            };
-        });
-
-        const targetObj = {
-            id: targetQ.id,
-            name: targetQ.name,
-            symbol: targetQ.symbol,
-            dimension: new Dimension(targetQ.dimension)
-        };
-
-        const res = PowerLawSolver.solve(targetObj, basisQs);
-        if (!res.possible) {
-            resultBox.innerHTML = `
-                <div class="status-badge error"><i class="fas fa-times-circle"></i> Síntesis Imposible</div>
-                <p class="checker-error-msg">No existe combinación exponencial de las variables base que reproduzca la dimensión de la variable objetivo.</p>
-            `;
-            return;
-        }
-
-        resultBox.innerHTML = `
-            <div class="status-badge success"><i class="fas fa-check-circle"></i> Ley de Potencia Deducida</div>
-            <div class="synth-math-display">
-                $$${res.toLatex()}$$
-            </div>
-            <div class="synth-exponents-table">
-                <strong>Exponentes Algebraicos Exactos:</strong>
-                <ul>
-                    ${Object.entries(res.exponents).map(([sym, exp]) => `<li>$$${sym}: \\quad ${exp.toLatex()}$$</li>`).join('')}
-                </ul>
-            </div>
-        `;
-
-        if (window.renderMathInElement) {
-            renderMathInElement(resultBox, {
-                delimiters: [
-                    { left: "$$", right: "$$", display: true },
-                    { left: "$", right: "$", display: false }
-                ]
-            });
-        }
-    });
+    selectTarget.addEventListener('change', solve);
+    btnSolve.addEventListener('click', solve);
 
     renderBasis();
-    btnSolve.click();
+    solve();
 }
 
 /* =========================================================================
-   CATÁLOGO DE NÚMEROS ADIMENSIONALES
+   SECCIÓN 5: CATÁLOGO DE NÚMEROS ADIMENSIONALES
    ========================================================================= */
 function initCatalog() {
     const searchInput = document.getElementById('catalog-search-input');
     const domainFilter = document.getElementById('catalog-domain-filter');
-    const container = document.getElementById('catalog-cards-container');
+    const countEl = document.getElementById('catalog-count');
+    const container = document.getElementById('catalog-entries-container');
 
-    // Extract unique domains
-    const domains = new Set(DIMENSIONLESS_NUMBERS.map(n => n.domain));
+    const domains = Array.from(new Set(DIMENSIONLESS_NUMBERS.map(n => n.domain))).sort();
     domains.forEach(d => {
         const opt = document.createElement('option');
         opt.value = d;
@@ -583,309 +702,52 @@ function initCatalog() {
         const selectedDomain = domainFilter.value;
 
         const filtered = DIMENSIONLESS_NUMBERS.filter(item => {
-            const matchQuery = item.name.toLowerCase().includes(query) ||
-                               item.symbol.toLowerCase().includes(query) ||
-                               item.interpretation.toLowerCase().includes(query) ||
-                               item.domain.toLowerCase().includes(query);
+            const matchQuery = !query ||
+                item.name.toLowerCase().includes(query) ||
+                item.symbol.toLowerCase().includes(query) ||
+                item.physicalRatio.toLowerCase().includes(query) ||
+                item.interpretation.toLowerCase().includes(query) ||
+                item.domain.toLowerCase().includes(query);
             const matchDomain = selectedDomain === 'ALL' || item.domain === selectedDomain;
             return matchQuery && matchDomain;
         });
 
+        if (countEl) {
+            countEl.textContent = `Mostrando ${filtered.length} de ${DIMENSIONLESS_NUMBERS.length} grupos adimensionales.`;
+        }
+
         if (filtered.length === 0) {
-            container.innerHTML = `<p class="empty-chips-msg">No se encontraron números adimensionales que coincidan con la búsqueda.</p>`;
+            container.innerHTML = '<p class="muted-note">Ningún número adimensional coincide con el criterio de búsqueda.</p>';
             return;
         }
 
-        let html = '';
-        filtered.forEach(item => {
-            html += `
-                <div class="catalog-card">
-                    <div class="catalog-card-header">
-                        <span class="catalog-symbol">${item.symbol}</span>
-                        <div class="catalog-header-text">
-                            <h4 class="catalog-name">${item.name}</h4>
-                            <span class="catalog-domain-tag">${item.domain}</span>
-                        </div>
+        container.innerHTML = filtered.map(item => `
+            <article class="catalog-entry">
+                <header class="catalog-entry-head">
+                    <span class="catalog-sym">${escapeHtml(item.symbol)}</span>
+                    <h3>${escapeHtml(item.name)}</h3>
+                    <span class="catalog-domain">${escapeHtml(item.domain)}</span>
+                </header>
+                <div class="catalog-body">
+                    <div class="catalog-formula">
+                        <span class="math-inline">${escapeHtml(item.symbol)} = ${item.formulaHtml}</span>
+                        <code class="catalog-def">${escapeHtml(item.definition)}</code>
                     </div>
-                    <div class="catalog-formula-box">
-                        $$${item.symbol} = ${item.formula}$$
-                    </div>
-                    <div class="catalog-details">
-                        <div class="catalog-ratio">
-                            <i class="fas fa-balance-scale"></i> <strong>Balance Físico:</strong> ${item.physicalRatio}
-                        </div>
-                        <p class="catalog-interpretation">${item.interpretation}</p>
-                        ${item.asymptotics ? `<div class="catalog-asymptotics"><i class="fas fa-chart-line"></i> <strong>Límites Asintóticos:</strong> ${item.asymptotics}</div>` : ''}
-                        <div class="catalog-ref"><i class="fas fa-book"></i> <em>${item.references}</em></div>
-                    </div>
+                    <dl class="catalog-dl">
+                        <dt>Balance físico</dt>
+                        <dd>${escapeHtml(item.physicalRatio)}</dd>
+                        <dt>Interpretación</dt>
+                        <dd>${escapeHtml(item.interpretation)}</dd>
+                        ${item.asymptotics ? `<dt>Límites asintóticos</dt><dd>${escapeHtml(item.asymptotics)}</dd>` : ''}
+                        <dt>Referencia</dt>
+                        <dd><em>${escapeHtml(item.references)}</em></dd>
+                    </dl>
                 </div>
-            `;
-        });
-
-        container.innerHTML = html;
-
-        if (window.renderMathInElement) {
-            renderMathInElement(container, {
-                delimiters: [
-                    { left: "$$", right: "$$", display: true },
-                    { left: "$", right: "$", display: false }
-                ]
-            });
-        }
+            </article>
+        `).join('');
     }
 
     searchInput.addEventListener('input', renderCatalog);
     domainFilter.addEventListener('change', renderCatalog);
     renderCatalog();
-}
-
-/* =========================================================================
-   TERMINAL CLI INTERACTIVO
-   ========================================================================= */
-function initTerminal() {
-    const input = document.getElementById('terminal-input');
-    const output = document.getElementById('terminal-output');
-    const history = [];
-    let historyIdx = -1;
-
-    printToTerminal("dimensional CLI Web Terminal Simulator [v2.2.0]", "term-header");
-    printToTerminal("Escribí 'help' para ver los comandos disponibles o 'demo' para ejecutar un showcase guiado.", "term-muted");
-    printToTerminal("");
-
-    input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            const cmd = input.value.trim();
-            if (cmd) {
-                history.push(cmd);
-                historyIdx = history.length;
-                printToTerminal(`$ dimensional ${cmd}`, "term-cmd");
-                executeCommand(cmd);
-                input.value = '';
-            }
-        } else if (e.key === 'ArrowUp') {
-            if (historyIdx > 0) {
-                historyIdx--;
-                input.value = history[historyIdx];
-            }
-        } else if (e.key === 'ArrowDown') {
-            if (historyIdx < history.length - 1) {
-                historyIdx++;
-                input.value = history[historyIdx];
-            } else {
-                historyIdx = history.length;
-                input.value = '';
-            }
-        }
-    });
-
-    function printToTerminal(text, className = "term-line") {
-        const line = document.createElement('div');
-        line.className = className;
-        line.textContent = text;
-        output.appendChild(line);
-        output.scrollTop = output.scrollHeight;
-    }
-
-    function executeCommand(fullCmd) {
-        const parts = fullCmd.split(' ').map(s => s.trim()).filter(s => s.length > 0);
-        const cmd = parts[0];
-        const args = parts.slice(1);
-
-        switch (cmd) {
-            case 'help':
-                printToTerminal("Comandos disponibles en dimensional CLI:");
-                printToTerminal("  check <ecuación>           Verifica la homogeneidad dimensional (ej: check F=m*a)");
-                printToTerminal("  pi <v1> <v2> ...           Calcula grupos Pi para una lista de variables");
-                printToTerminal("  explain <expresión>        Explica la dimensión resultante de una expresión");
-                printToTerminal("  recognize <expresión>      Identifica si la expresión equivale a un número conocido");
-                printToTerminal("  scale L=<val> <criterio>   Resuelve factores de escala (ej: scale L=0.04 Froude)");
-                printToTerminal("  demo                       Ejecuta la demostración interactiva completa");
-                printToTerminal("  clear                      Limpia la pantalla de la terminal");
-                break;
-
-            case 'clear':
-                output.innerHTML = '';
-                break;
-
-            case 'check':
-                if (args.length === 0) {
-                    printToTerminal("Uso: check <ecuacion> (ej: check F=m*a)", "term-error");
-                    return;
-                }
-                const eqStr = args.join(' ');
-                try {
-                    const res = EquationParser.checkEquation(eqStr);
-                    printToTerminal(`LEFT:  ${res.lhsString}`);
-                    printToTerminal(`RIGHT: ${res.rhsString}`);
-                    if (res.isHomogeneous) {
-                        printToTerminal("dimensionally consistent [OK]", "term-success");
-                    } else {
-                        printToTerminal("dimensionally inconsistent [FAIL]", "term-error");
-                    }
-                } catch (e) {
-                    printToTerminal(`Error: ${e.message}`, "term-error");
-                }
-                break;
-
-            case 'pi':
-                if (args.length === 0) {
-                    printToTerminal("Uso: pi <var1> <var2> ... (ej: pi rho v L mu F)", "term-error");
-                    return;
-                }
-                const quants = [];
-                for (const v of args) {
-                    const f = findQuantity(v);
-                    if (!f) {
-                        printToTerminal(`Error: Variable desconocida '${v}'`, "term-error");
-                        return;
-                    }
-                    quants.push({
-                        id: f.id,
-                        name: f.name,
-                        symbol: f.symbol,
-                        dimension: new Dimension(f.dimension)
-                    });
-                }
-                const mat = new DimensionalMatrix(quants);
-                printToTerminal(`variables: ${mat.n}`);
-                printToTerminal(`dimensiones activas: ${mat.m}`);
-                printToTerminal(`rango algebraico: ${mat.analysis.rank}`);
-                printToTerminal(`grupos Pi independientes: ${mat.analysis.numGroups}`);
-                printToTerminal("");
-                mat.analysis.groups.forEach((g, i) => {
-                    printToTerminal(`Pi_${i + 1} = ${g.text}`, "term-success");
-                    if (g.match) {
-                        printToTerminal(`       -> Reconocido: ${g.match.name} (${g.match.symbol})`, "term-info");
-                    }
-                });
-                break;
-
-            case 'explain':
-                if (args.length === 0) {
-                    printToTerminal("Uso: explain <expresion> (ej: explain rho*v^2/2)", "term-error");
-                    return;
-                }
-                const expr = args.join(' ');
-                try {
-                    const d = EquationParser.evaluate(expr, {});
-                    printToTerminal(`Expresión: ${expr}`);
-                    printToTerminal(`Dimensión: ${d.toString()}`, "term-info");
-                    const matches = PHYSICAL_QUANTITIES.filter(q => new Dimension(q.dimension).eq(d));
-                    if (matches.length > 0) {
-                        printToTerminal("Magnitudes compatibles en el catálogo:");
-                        matches.forEach(m => printToTerminal(`  - ${m.name} (${m.symbol}) [${m.unit}]`, "term-success"));
-                    } else {
-                        printToTerminal("No hay coincidencia exacta única en el catálogo.", "term-muted");
-                    }
-                } catch (e) {
-                    printToTerminal(`Error: ${e.message}`, "term-error");
-                }
-                break;
-
-            case 'recognize':
-                if (args.length === 0) {
-                    printToTerminal("Uso: recognize <expresion> (ej: recognize rho*v*L/mu)", "term-error");
-                    return;
-                }
-                const recExpr = args.join(' ');
-                try {
-                    const d = EquationParser.evaluate(recExpr, {});
-                    if (!d.isDimensionless()) {
-                        printToTerminal(`La expresión no es adimensional. Dimensión: ${d.toString()}`, "term-error");
-                        return;
-                    }
-                    printToTerminal("Analizando estructura adimensionada...", "term-muted");
-                    // Simple search in dimensionless numbers
-                    const found = DIMENSIONLESS_NUMBERS.find(n => n.definition.replace(/\s+/g, '') === recExpr.replace(/\s+/g, ''));
-                    if (found) {
-                        printToTerminal(`Equivalente a: ${found.name} (${found.symbol})`, "term-success");
-                        printToTerminal(`Dominio: ${found.domain}`);
-                        printToTerminal(`Interpretación: ${found.interpretation}`);
-                    } else {
-                        printToTerminal("La expresión es adimensional pero no se encontró coincidencia directa exacta en el catálogo básico.", "term-warning");
-                    }
-                } catch (e) {
-                    printToTerminal(`Error: ${e.message}`, "term-error");
-                }
-                break;
-
-            case 'scale':
-                let lVal = 0.04;
-                let crit = 'froude';
-                args.forEach(a => {
-                    if (a.toLowerCase().startsWith('l=')) lVal = parseFloat(a.split('=')[1]);
-                    else crit = a.toLowerCase();
-                });
-                try {
-                    const s = SimilarityEngine.solveScaling({ criterion: crit, lambda_L: lVal });
-                    printToTerminal(`Criterio de Semejanza: ${crit.toUpperCase()}`);
-                    printToTerminal(`Escala geométrica lambda_L = ${s.lambda_L}`);
-                    printToTerminal(`Factores de escala (modelo / prototipo):`);
-                    printToTerminal(`  lambda_v = ${s.scales.lambda_v.toFixed(4)}`, "term-success");
-                    printToTerminal(`  lambda_t = ${s.scales.lambda_t.toFixed(4)}`, "term-success");
-                    printToTerminal(`  lambda_Q = ${s.scales.lambda_Q.toExponential(4)}`, "term-success");
-                    printToTerminal(`  lambda_F = ${s.scales.lambda_F.toExponential(4)}`, "term-success");
-                    printToTerminal(`  lambda_P = ${s.scales.lambda_P.toExponential(4)}`, "term-success");
-                    if (s.conflict) {
-                        printToTerminal(`[ALERTA] ${s.conflict.type}`, "term-warning");
-                        printToTerminal(`  ${s.conflict.explanation}`, "term-muted");
-                    }
-                } catch (e) {
-                    printToTerminal(`Error: ${e.message}`, "term-error");
-                }
-                break;
-
-            case 'demo':
-                runDemo();
-                break;
-
-            default:
-                printToTerminal(`Comando no reconocido: '${cmd}'. Escribí 'help' para ver la lista.`, "term-error");
-                break;
-        }
-        printToTerminal("");
-    }
-
-    function runDemo() {
-        printToTerminal("=== EJECUTANDO DEMOSTRACIÓN GUIADA DE DIMENSIONAL ===", "term-header");
-        setTimeout(() => {
-            printToTerminal("\n1. Verificación de Ecuación: F = m * a");
-            executeCommand("check F = m * a");
-        }, 500);
-        setTimeout(() => {
-            printToTerminal("\n2. Explicación Dimensional: rho * v^2 / 2 (Presión dinámica)");
-            executeCommand("explain rho * v^2 / 2");
-        }, 1200);
-        setTimeout(() => {
-            printToTerminal("\n3. Teorema de Buckingham Pi: Caso Arrastre (rho, v, L, mu, F)");
-            executeCommand("pi rho v L mu F");
-        }, 2000);
-        setTimeout(() => {
-            printToTerminal("\n4. Similitud y Leyes de Escala: Froude con L=0.04");
-            executeCommand("scale L=0.04 froude");
-        }, 2800);
-    }
-}
-
-/* =========================================================================
-   NOTIFICACIONES TOAST
-   ========================================================================= */
-function showToast(message, type = "info") {
-    let toastContainer = document.querySelector('.toast-container');
-    if (!toastContainer) {
-        toastContainer = document.createElement('div');
-        toastContainer.className = 'toast-container';
-        document.body.appendChild(toastContainer);
-    }
-
-    const toast = document.createElement('div');
-    toast.className = `toast-item toast-${type}`;
-    const icon = type === 'success' ? 'fa-check-circle' : (type === 'warning' ? 'fa-exclamation-triangle' : 'fa-info-circle');
-    toast.innerHTML = `<i class="fas ${icon}"></i> <span>${message}</span>`;
-
-    toastContainer.appendChild(toast);
-    setTimeout(() => {
-        toast.classList.add('fade-out');
-        setTimeout(() => toast.remove(), 400);
-    }, 3000);
 }

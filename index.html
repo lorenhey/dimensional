@@ -1,455 +1,377 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="system">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>dimensional — Laboratorio Computacional de Análisis Dimensional</title>
-    
-    <!-- Meta tags -->
-    <meta name="description" content="Laboratorio computacional interactivo para análisis dimensional, teorema Pi de Buckingham, espacio nulo de matrices dimensionales, verificación de homogeneidad y leyes de similitud física.">
-    <meta name="author" content="Loren Hey">
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    <!-- KaTeX CDN -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
-
-    <!-- Custom CSS -->
+    <title>dimensional — Motor de análisis dimensional y semejanza física</title>
+    <meta name="description" content="Motor computacional exacto sobre Q para análisis dimensional, teorema Pi de Buckingham, homogeneidad de Fourier, leyes de potencia y similitud física.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Georgia,serif' font-size='22' font-weight='bold' fill='%23fff'%3E%CE%A0%3C/text%3E%3C/svg%3E">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('dimensional-theme');
+                if (saved === 'light' || saved === 'dark' || saved === 'system') {
+                    document.documentElement.dataset.theme = saved;
+                }
+            } catch (_) {}
+        })();
+    </script>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-    <!-- SITE HEADER -->
-    <header class="site-header">
-        <div class="header-top">
-            <div class="brand-wrapper">
-                <div class="brand-icon">
-                    <i class="fas fa-cubes"></i>
-                </div>
-                <div class="brand-title-group">
-                    <h1>dimensional <span class="version-tag">v2.2.0</span></h1>
-                    <div class="brand-subtitle">Motor Computacional de Álgebra de Dimensiones, Teorema $\Pi$ y Similitud Física</div>
-                </div>
+    <header class="masthead">
+        <div class="masthead-inner">
+            <div class="masthead-title">
+                <h1>dimensional <span class="masthead-ver">v2.2.0</span></h1>
+                <p class="masthead-desc">Álgebra dimensional exacta sobre ℚ, teorema Π de Buckingham, homogeneidad y leyes de escala.</p>
             </div>
-            <div class="header-actions">
-                <a href="https://github.com/lorenhey/dimensional" target="_blank" class="btn-github">
-                    <i class="fab fa-github"></i> <span>Ver Repositorio</span>
-                </a>
+            <div class="masthead-controls">
+                <div class="theme-switcher" role="group" aria-label="Tema visual">
+                    <span class="theme-label">Tema:</span>
+                    <button type="button" class="theme-btn" data-theme-choice="system" aria-pressed="true">Sistema</button>
+                    <button type="button" class="theme-btn" data-theme-choice="light" aria-pressed="false">Claro</button>
+                    <button type="button" class="theme-btn" data-theme-choice="dark" aria-pressed="false">Oscuro</button>
+                </div>
+                <a class="repo-link" href="https://github.com/lorenhey/dimensional" target="_blank" rel="noopener noreferrer">Repositorio GitHub</a>
             </div>
         </div>
-
-        <!-- NAV TABS -->
-        <nav class="nav-tabs-container">
-            <button class="nav-tab-btn active" data-tab="tab-lab">
-                <i class="fas fa-flask"></i> Laboratorio $\Pi$
-            </button>
-            <button class="nav-tab-btn" data-tab="tab-checker">
-                <i class="fas fa-balance-scale"></i> Homogeneidad
-            </button>
-            <button class="nav-tab-btn" data-tab="tab-similarity">
-                <i class="fas fa-compress-arrows-alt"></i> Similitud y Escala
-            </button>
-            <button class="nav-tab-btn" data-tab="tab-synthesizer">
-                <i class="fas fa-magic"></i> Síntesis de Potencias
-            </button>
-            <button class="nav-tab-btn" data-tab="tab-catalog">
-                <i class="fas fa-book-bookmark"></i> Catálogo Adimensional
-            </button>
-            <button class="nav-tab-btn" data-tab="tab-terminal">
-                <i class="fas fa-terminal"></i> Terminal CLI
-            </button>
-            <button class="nav-tab-btn" data-tab="tab-theory">
-                <i class="fas fa-graduation-cap"></i> Tratado Teórico
-            </button>
-        </nav>
     </header>
 
-    <!-- APP CONTAINER -->
-    <main class="app-container">
+    <div class="page-shell">
+        <aside class="sidebar" aria-label="Índice de herramientas">
+            <nav class="side-nav" aria-label="Secciones">
+                <div class="side-nav-heading">Índice</div>
+                <ol class="side-nav-list">
+                    <li><a href="#pi" class="side-nav-link is-active" data-section="sec-pi" aria-current="page">1. Teorema Π de Buckingham</a></li>
+                    <li><a href="#checker" class="side-nav-link" data-section="sec-checker">2. Homogeneidad y expresiones</a></li>
+                    <li><a href="#similarity" class="side-nav-link" data-section="sec-similarity">3. Similitud y escalas</a></li>
+                    <li><a href="#synthesizer" class="side-nav-link" data-section="sec-synthesizer">4. Síntesis de potencias</a></li>
+                    <li><a href="#catalog" class="side-nav-link" data-section="sec-catalog">5. Catálogo adimensional</a></li>
+                    <li><a href="#theory" class="side-nav-link" data-section="sec-theory">6. Fundamentos y CLI</a></li>
+                </ol>
+            </nav>
 
-        <!-- ===============================================================
-             TAB 1: LABORATORIO BUCKINGHAM PI
-             =============================================================== -->
-        <section id="tab-lab" class="tab-panel active">
-            <div class="section-header">
-                <h2><i class="fas fa-atom"></i> Laboratorio del Teorema $\Pi$ de Buckingham</h2>
-                <p>Construí matrices dimensionales exactas, reducí filas mediante eliminación de Gauss-Jordan y hallá la base entera del espacio nulo $\ker(D)$ para obtener grupos adimensionales canónicos.</p>
-            </div>
+            <section class="si-reference" aria-label="Base dimensional SI">
+                <div class="side-nav-heading">Base SI (7 dimensiones)</div>
+                <dl class="si-dl">
+                    <dt>M</dt><dd>Masa (kg)</dd>
+                    <dt>L</dt><dd>Longitud (m)</dd>
+                    <dt>T</dt><dd>Tiempo (s)</dd>
+                    <dt>Θ</dt><dd>Temperatura (K)</dd>
+                    <dt>I</dt><dd>Corriente (A)</dd>
+                    <dt>N</dt><dd>Sustancia (mol)</dd>
+                    <dt>J</dt><dd>Int. luminosa (cd)</dd>
+                </dl>
+            </section>
+        </aside>
 
-            <!-- STATS BAR -->
-            <div class="stats-counter-grid">
-                <div class="stat-counter-box">
-                    <div class="stat-counter-val" id="stat-num-vars">0</div>
-                    <div class="stat-counter-label">Variables Totales ($n$)</div>
-                </div>
-                <div class="stat-counter-box">
-                    <div class="stat-counter-val" id="stat-num-dims">0</div>
-                    <div class="stat-counter-label">Dimensiones Activas ($m$)</div>
-                </div>
-                <div class="stat-counter-box">
-                    <div class="stat-counter-val" id="stat-rank">0</div>
-                    <div class="stat-counter-label">Rango Algebraico ($r$)</div>
-                </div>
-                <div class="stat-counter-box highlight">
-                    <div class="stat-counter-val" id="stat-num-groups">0</div>
-                    <div class="stat-counter-label">Grupos $\Pi$ ($k = n - r$)</div>
-                </div>
-            </div>
+        <main class="main-column">
 
-            <div class="lab-grid">
-                <!-- CONTROLS COLUMN -->
-                <div class="lab-controls-panel">
-                    <div class="panel-card">
-                        <div class="card-title">
-                            <i class="fas fa-sliders-h"></i> Configuración del Problema
-                        </div>
+            <!-- ===========================================================
+                 1. TEOREMA PI DE BUCKINGHAM
+                 =========================================================== -->
+            <section id="sec-pi" class="work-section is-active" aria-labelledby="h-pi">
+                <h2 id="h-pi">1. Teorema Π de Buckingham y espacio nulo</h2>
+                <p class="section-lead">
+                    Construye la matriz dimensional <var>D</var> ∈ ℚ<sup><var>m</var>×<var>n</var></sup>, calcula su forma escalonada reducida (RREF) por eliminación exacta de Gauss-Jordan y extrae una base entera irreducible de ker(<var>D</var>) para obtener <var>k</var> = <var>n</var> − <var>r</var> grupos adimensionales independientes.
+                </p>
 
-                        <!-- PRESETS -->
-                        <div class="form-group">
-                            <label for="lab-preset-select">Casos Canónicos y Presets de Ingeniería</label>
-                            <select id="lab-preset-select" class="form-select">
-                                <option value="">-- Seleccioná un caso clásico --</option>
+                <fieldset class="control-fieldset">
+                    <legend>Definición del sistema de variables</legend>
+
+                    <div class="form-row-grid">
+                        <div class="field">
+                            <label for="lab-preset-select">Caso de referencia</label>
+                            <select id="lab-preset-select">
+                                <option value="">— Selección manual —</option>
                             </select>
                         </div>
 
-                        <div id="lab-preset-theory" style="margin-bottom: 1.2rem;"></div>
+                        <div class="field">
+                            <label for="lab-add-quantity-select">Añadir magnitud del catálogo</label>
+                            <div class="field-inline">
+                                <select id="lab-add-quantity-select"></select>
+                                <button type="button" id="btn-lab-add-q" class="btn-solid">Añadir</button>
+                                <button type="button" id="btn-lab-reset" class="btn-outline">Vaciar</button>
+                            </div>
+                        </div>
+                    </div>
 
-                        <!-- ADD QUANTITY -->
-                        <div class="form-group">
-                            <label for="lab-add-quantity-select">Añadir Magnitud Física</label>
-                            <div class="input-with-btn">
-                                <select id="lab-add-quantity-select" class="form-select"></select>
-                                <button type="button" id="btn-lab-add-q" class="btn-primary" title="Añadir al análisis">
-                                    <i class="fas fa-plus"></i>
-                                </button>
+                    <div id="lab-preset-theory"></div>
+                    <p id="lab-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+
+                    <div class="field">
+                        <div class="field-label">Variables activas en el análisis</div>
+                        <div id="lab-vars-container"></div>
+                    </div>
+                </fieldset>
+
+                <div class="result-block">
+                    <h3>Grupos adimensionales independientes</h3>
+                    <div id="lab-pi-results"></div>
+                </div>
+
+                <div class="result-block">
+                    <h3>Matriz dimensional <var>D</var></h3>
+                    <div id="lab-matrix-display"></div>
+                </div>
+
+                <div class="result-block">
+                    <h3>Reducción Gauss-Jordan (RREF) y derivación</h3>
+                    <div id="lab-rref-display"></div>
+                </div>
+            </section>
+
+            <!-- ===========================================================
+                 2. HOMOGENEIDAD Y EVALUACIÓN DE EXPRESIONES
+                 =========================================================== -->
+            <section id="sec-checker" class="work-section" aria-labelledby="h-checker">
+                <h2 id="h-checker">2. Homogeneidad dimensional y evaluación de expresiones</h2>
+                <p class="section-lead">
+                    Ingresá una ecuación con signo <code>=</code> para comprobar el principio de homogeneidad de Fourier (y obtener el factor dimensional faltante si es inconsistente), o una expresión sola para determinar su dimensión y reconocer grupos adimensionales algebraicamente. Soporta <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>^</code> (con exponentes racionales como <code>^(1/2)</code>) y <code>sqrt(...)</code>.
+                </p>
+
+                <fieldset class="control-fieldset">
+                    <legend>Ecuación o expresión</legend>
+
+                    <div class="field">
+                        <label for="checker-input-equation">Entrada algebraica</label>
+                        <div class="field-inline">
+                            <input type="text" id="checker-input-equation" class="mono-input" value="F = m * a" spellcheck="false" autocomplete="off" placeholder="Ej.: F = m * a  |  rho * v^2 * A  |  v / sqrt(g * L)">
+                            <button type="button" id="btn-checker-run" class="btn-solid">Evaluar</button>
+                        </div>
+                    </div>
+
+                    <div class="examples-bar">
+                        <span class="examples-label">Ejemplos:</span>
+                        <button type="button" class="btn-inline checker-preset-btn" data-eq="F = m * a">F = m·a</button>
+                        <button type="button" class="btn-inline checker-preset-btn" data-eq="p + 0.5 * rho * v^2 = p">Bernoulli</button>
+                        <button type="button" class="btn-inline checker-preset-btn" data-eq="delta_p = f_D * (L / D) * 0.5 * rho * v^2">Darcy-Weisbach</button>
+                        <button type="button" class="btn-inline checker-preset-btn" data-eq="E = m * v">Inconsistente (E = m·v)</button>
+                        <button type="button" class="btn-inline checker-preset-btn" data-eq="v = a * t + 0.5 * g * t^2">Suma incompatible</button>
+                        <button type="button" class="btn-inline checker-preset-btn" data-eq="rho * v^2 * A">Explicar: ρ·v²·A</button>
+                        <button type="button" class="btn-inline checker-preset-btn" data-eq="v / sqrt(g * L)">Reconocer: v/√(gL)</button>
+                        <button type="button" class="btn-inline checker-preset-btn" data-eq="mu / (rho * v * L)">Reconocer: μ/(ρvL)</button>
+                    </div>
+                </fieldset>
+
+                <div class="result-block">
+                    <h3>Diagnóstico dimensional</h3>
+                    <div id="checker-result-box"></div>
+                </div>
+            </section>
+
+            <!-- ===========================================================
+                 3. SIMILITUD FÍSICA Y ESCALAS
+                 =========================================================== -->
+            <section id="sec-similarity" class="work-section" aria-labelledby="h-similarity">
+                <h2 id="h-similarity">3. Similitud física y leyes de escala</h2>
+                <p class="section-lead">
+                    Determina los factores de escala cinemáticos y dinámicos entre modelo y prototipo (<var>λ</var><sub>X</sub> = <var>X</var><sub>m</sub> / <var>X</var><sub>p</sub>) imponiendo un criterio de semejanza y verifica incompatibilidades con otros grupos adimensionales concurrentes.
+                </p>
+
+                <form id="sim-form">
+                    <fieldset class="control-fieldset">
+                        <legend>Parámetros del ensayo (modelo / prototipo)</legend>
+
+                        <div class="field">
+                            <label for="sim-criterion">Criterio rector de semejanza</label>
+                            <select id="sim-criterion">
+                                <option value="froude">Froude (Fr) — superficie libre, canales, hidrodinámica naval</option>
+                                <option value="reynolds">Reynolds (Re) — flujo interno, cuerpos sumergidos, aerodinámica incompresible</option>
+                                <option value="mach">Mach (Ma) — flujo compresible, transónico y supersónico</option>
+                            </select>
+                        </div>
+
+                        <div class="sim-inputs-grid">
+                            <div class="field">
+                                <label for="sim-lambda-L">Escala geométrica λ<sub>L</sub> = L<sub>m</sub>/L<sub>p</sub></label>
+                                <input type="number" id="sim-lambda-L" class="mono-input" value="0.04" step="any" min="0.00001" required>
+                            </div>
+                            <div class="field">
+                                <label for="sim-lambda-rho">Densidad λ<sub>ρ</sub> = ρ<sub>m</sub>/ρ<sub>p</sub></label>
+                                <input type="number" id="sim-lambda-rho" class="mono-input" value="1" step="any" min="0.00001" required>
+                            </div>
+                            <div class="field">
+                                <label for="sim-lambda-g">Gravedad λ<sub>g</sub> = g<sub>m</sub>/g<sub>p</sub></label>
+                                <input type="number" id="sim-lambda-g" class="mono-input" value="1" step="any" min="0.00001" required>
+                            </div>
+                            <div class="field">
+                                <label for="sim-lambda-mu">Viscosidad λ<sub>μ</sub> = μ<sub>m</sub>/μ<sub>p</sub></label>
+                                <input type="number" id="sim-lambda-mu" class="mono-input" value="1" step="any" min="0.00001" required>
                             </div>
                         </div>
 
-                        <!-- SELECTED CHIPS -->
-                        <div class="form-group">
-                            <label>Variables en el Sistema (Arrastrá o eliminá):</label>
-                            <div id="lab-chips-container" class="chips-container"></div>
+                        <button type="submit" id="btn-sim-solve" class="btn-solid">Calcular factores de escala</button>
+                    </fieldset>
+                </form>
+
+                <div class="result-block">
+                    <h3>Tabla de factores de escala y conflictos</h3>
+                    <div id="sim-results-container"></div>
+                </div>
+            </section>
+
+            <!-- ===========================================================
+                 4. SÍNTESIS DE LEYES DE POTENCIA
+                 =========================================================== -->
+            <section id="sec-synthesizer" class="work-section" aria-labelledby="h-synth">
+                <h2 id="h-synth">4. Síntesis de leyes de potencia</h2>
+                <p class="section-lead">
+                    Resuelve los exponentes racionales exactos de una relación monomial <var>Y</var> = <var>C</var> · <var>X</var><sub>1</sub><sup><var>a</var><sub>1</sub></sup> · <var>X</var><sub>2</sub><sup><var>a</var><sub>2</sub></sup> · … compatible con las dimensiones de la variable objetivo y de las variables base elegidas.
+                </p>
+
+                <fieldset class="control-fieldset">
+                    <legend>Variable objetivo y base</legend>
+
+                    <div class="examples-bar">
+                        <span class="examples-label">Casos clásicos:</span>
+                        <span id="synth-presets"></span>
+                    </div>
+
+                    <div class="form-row-grid">
+                        <div class="field">
+                            <label for="synth-target-select">Variable objetivo (<var>Y</var>)</label>
+                            <select id="synth-target-select"></select>
                         </div>
 
-                        <div style="display: flex; gap: 0.75rem;">
-                            <button type="button" id="btn-lab-compute" class="btn-primary" style="flex: 1;">
-                                <i class="fas fa-cogs"></i> Recalcular $\Pi$
-                            </button>
-                            <button type="button" id="btn-lab-reset" class="btn-secondary" title="Reiniciar">
-                                <i class="fas fa-trash-alt"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- RESULTS COLUMN -->
-                <div class="lab-display-panel">
-                    <!-- PI GROUPS CARDS -->
-                    <div class="panel-card">
-                        <div class="card-title">
-                            <i class="fas fa-certificate"></i> Grupos Adimensionales Independientes Obtenidos
-                        </div>
-                        <div id="lab-pi-results">
-                            <p class="text-muted">Esperando variables...</p>
-                        </div>
-                    </div>
-
-                    <!-- DIMENSIONAL MATRIX -->
-                    <div class="panel-card">
-                        <div class="card-title">
-                            <i class="fas fa-table"></i> Matriz Dimensional $D \in \mathbb{Q}^{m \times n}$
-                        </div>
-                        <div id="lab-matrix-display"></div>
-                    </div>
-
-                    <!-- RREF MATRIX -->
-                    <div class="panel-card">
-                        <div class="card-title">
-                            <i class="fas fa-stream"></i> Matriz Escalonada Reducida (RREF) y Espacio Nulo
-                        </div>
-                        <div id="lab-rref-display"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- ===============================================================
-             TAB 2: VERIFICADOR DE HOMOGENEIDAD
-             =============================================================== -->
-        <section id="tab-checker" class="tab-panel">
-            <div class="section-header">
-                <h2><i class="fas fa-balance-scale"></i> Verificador de Homogeneidad Dimensional</h2>
-                <p>Evaluá la consistencia física de cualquier ecuación algebraica según el principio fundamental de Fourier. Detectá sumas de términos dimensionalmente incompatibles o verificá el balance entre miembros.</p>
-            </div>
-
-            <div class="panel-card">
-                <div class="card-title">
-                    <i class="fas fa-edit"></i> Entrada de Ecuación Físico-Matemática
-                </div>
-
-                <div class="checker-input-row">
-                    <input type="text" id="checker-input-equation" class="form-input" placeholder="Ejemplo: F = m * a  o  p + 0.5 * rho * v^2 = p" value="F = m * a">
-                    <button type="button" id="btn-checker-run" class="btn-primary">
-                        <i class="fas fa-check-double"></i> Verificar Balance
-                    </button>
-                </div>
-
-                <div class="checker-presets-row">
-                    <span>Ecuaciones de prueba rápida:</span>
-                    <button type="button" class="checker-preset-btn" data-eq="F = m * a">Segunda Ley de Newton</button>
-                    <button type="button" class="checker-preset-btn" data-eq="p + 0.5 * rho * v^2 = p">Ecuación de Bernoulli</button>
-                    <button type="button" class="checker-preset-btn" data-eq="E = m * c^2">Equivalencia Masa-Energía</button>
-                    <button type="button" class="checker-preset-btn" data-eq="delta_p = f * (L / D) * 0.5 * rho * v^2">Darcy-Weisbach</button>
-                    <button type="button" class="checker-preset-btn" data-eq="v = a * t + 0.5 * g * t^2">Incompatible (Velocidad = Acel*t + Posición)</button>
-                </div>
-            </div>
-
-            <div class="panel-card">
-                <div class="card-title">
-                    <i class="fas fa-poll"></i> Diagnóstico de Balance y Desglose Dimensional
-                </div>
-                <div id="checker-result-box">
-                    <p class="text-muted">Ingresá una ecuación arriba para diagnosticar su coherencia dimensional.</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- ===============================================================
-             TAB 3: SIMILITUD Y LEYES DE ESCALA
-             =============================================================== -->
-        <section id="tab-similarity" class="tab-panel">
-            <div class="section-header">
-                <h2><i class="fas fa-compress-arrows-alt"></i> Similitud Física y Leyes de Escala (Modelo vs. Prototipo)</h2>
-                <p>Calculá los factores de escala cinemáticos y dinámicos a partir de la escala geométrica $\lambda_L = L_m / L_p$. Detectá automáticamente incompatibilidades entre similitudes concurrentes (ej. conflicto Froude vs. Reynolds en hidrodinámica naval).</p>
-            </div>
-
-            <div class="panel-card">
-                <div class="card-title">
-                    <i class="fas fa-sliders-h"></i> Parámetros de Escalamiento Experimental
-                </div>
-
-                <div class="sim-controls-grid">
-                    <div class="form-group">
-                        <label for="sim-criterion">Criterio Rector de Similitud</label>
-                        <select id="sim-criterion" class="form-select">
-                            <option value="froude">Similitud de Froude (Fr) - Superficie Libre / Canales / Olas</option>
-                            <option value="reynolds">Similitud de Reynolds (Re) - Flujo Interno / Aeronáutica / Sumergidos</option>
-                            <option value="mach">Similitud de Mach (Ma) - Flujo Compresible / Ondas de Choque</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="sim-lambda-L">Escala Geométrica $\lambda_L = L_m / L_p$</label>
-                        <input type="number" id="sim-lambda-L" class="form-input" value="0.04" step="0.001" min="0.0001">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="sim-lambda-rho">Razón de Densidades $\lambda_\rho = \rho_m / \rho_p$</label>
-                        <input type="number" id="sim-lambda-rho" class="form-input" value="1.0" step="0.01">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="sim-lambda-g">Razón de Gravedades $\lambda_g = g_m / g_p$</label>
-                        <input type="number" id="sim-lambda-g" class="form-input" value="1.0" step="0.01">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="sim-lambda-mu">Razón de Viscosidades $\lambda_\mu = \mu_m / \mu_p$</label>
-                        <input type="number" id="sim-lambda-mu" class="form-input" value="1.0" step="0.01">
-                    </div>
-                </div>
-
-                <button type="button" id="btn-sim-solve" class="btn-primary">
-                    <i class="fas fa-calculator"></i> Resolver Factores de Escala
-                </button>
-            </div>
-
-            <div class="panel-card">
-                <div class="card-title">
-                    <i class="fas fa-tachometer-alt"></i> Resultados de Similitud y Detección de Conflictos
-                </div>
-                <div id="sim-results-container"></div>
-            </div>
-        </section>
-
-        <!-- ===============================================================
-             TAB 4: SÍNTESIS DE LEYES DE POTENCIA
-             =============================================================== -->
-        <section id="tab-synthesizer" class="tab-panel">
-            <div class="section-header">
-                <h2><i class="fas fa-magic"></i> Síntesis Algebraica de Leyes de Potencia</h2>
-                <p>Deducí automáticamente la forma analítica monomial de una magnitud objetivo $Y \propto X_1^{\alpha_1} X_2^{\alpha_2} \dots X_p^{\alpha_p}$ a partir de un conjunto de variables de control independientes.</p>
-            </div>
-
-            <div class="synth-layout">
-                <div class="panel-card">
-                    <div class="card-title">
-                        <i class="fas fa-bullseye"></i> Selección de Variables
-                    </div>
-
-                    <div class="form-group">
-                        <label for="synth-target-select">Variable Objetivo ($Y$):</label>
-                        <select id="synth-target-select" class="form-select"></select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="synth-basis-select">Añadir Variable de Control Base ($X_i$):</label>
-                        <div class="input-with-btn">
-                            <select id="synth-basis-select" class="form-select"></select>
-                            <button type="button" id="btn-synth-add-basis" class="btn-primary" title="Añadir base">
-                                <i class="fas fa-plus"></i>
-                            </button>
+                        <div class="field">
+                            <label for="synth-basis-select">Añadir variable base (<var>X</var><sub>i</sub>)</label>
+                            <div class="field-inline">
+                                <select id="synth-basis-select"></select>
+                                <button type="button" id="btn-synth-add-basis" class="btn-solid">Añadir</button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label>Base Actual de Variables:</label>
-                        <div id="synth-basis-chips" class="chips-container"></div>
+                    <div class="field">
+                        <div class="field-label">Variables base seleccionadas</div>
+                        <div id="synth-basis-list"></div>
                     </div>
 
-                    <button type="button" id="btn-synth-solve" class="btn-primary" style="width: 100%;">
-                        <i class="fas fa-bolt"></i> Deducir Ley de Potencia
-                    </button>
-                </div>
+                    <button type="button" id="btn-synth-solve" class="btn-solid">Resolver exponentes</button>
+                </fieldset>
 
-                <div class="panel-card">
-                    <div class="card-title">
-                        <i class="fas fa-square-root-alt"></i> Ley Monomial Deducida
+                <div class="result-block">
+                    <h3>Ley monomial obtenida</h3>
+                    <div id="synth-result-box"></div>
+                </div>
+            </section>
+
+            <!-- ===========================================================
+                 5. CATÁLOGO DE NÚMEROS ADIMENSIONALES
+                 =========================================================== -->
+            <section id="sec-catalog" class="work-section" aria-labelledby="h-catalog">
+                <h2 id="h-catalog">5. Catálogo de números adimensionales</h2>
+                <p class="section-lead">
+                    Biblioteca de referencia utilizada por el reconocedor algebraico de grupos Π. Incluye definición, balance de fuerzas o tasas, interpretación física, regímenes asintóticos y fuente histórica.
+                </p>
+
+                <fieldset class="control-fieldset">
+                    <legend>Filtrado</legend>
+                    <div class="form-row-grid">
+                        <div class="field">
+                            <label for="catalog-search-input">Buscar por nombre, símbolo o fenómeno</label>
+                            <input type="search" id="catalog-search-input" placeholder="Ej.: Re, Froude, convección, capa límite...">
+                        </div>
+                        <div class="field">
+                            <label for="catalog-domain-filter">Dominio físico</label>
+                            <select id="catalog-domain-filter">
+                                <option value="ALL">Todos los dominios</option>
+                            </select>
+                        </div>
                     </div>
-                    <div id="synth-result-box">
-                        <p class="text-muted">Configurá las variables a la izquierda para sintetizar la ley dimensional.</p>
+                    <p id="catalog-count" class="muted-note"></p>
+                </fieldset>
+
+                <div id="catalog-entries-container" class="catalog-list"></div>
+            </section>
+
+            <!-- ===========================================================
+                 6. FUNDAMENTOS TEÓRICOS Y CLI
+                 =========================================================== -->
+            <section id="sec-theory" class="work-section" aria-labelledby="h-theory">
+                <article class="prose">
+                    <h2 id="h-theory">6. Fundamentos matemáticos y uso de la CLI</h2>
+
+                    <p>
+                        A diferencia de los cálculos en coma flotante IEEE 754 —donde el redondeo puede alterar el rango numérico de una matriz mal condicionada—, <code>dimensional</code> opera con aritmética racional exacta sobre ℚ (<code>BigInt</code> en el navegador y <code>sympy.Rational</code> en el paquete Python). Tanto el rango algebraico como la base del espacio nulo son exactos.
+                    </p>
+
+                    <h3>6.1 Principio de homogeneidad de Fourier (1822)</h3>
+                    <p>
+                        En <em>Théorie analytique de la chaleur</em>, Joseph Fourier estableció que toda ecuación físicamente válida debe ser homogénea en dimensiones: cada término de una suma o resta debe poseer exactamente el mismo vector de exponentes dimensionales, y ambos miembros de la igualdad deben coincidir. En la base del Sistema Internacional, toda magnitud <var>Q</var> tiene dimensión:
+                    </p>
+                    <div class="math-block">
+                        [<var>Q</var>] = M<sup><var>a</var></sup> · L<sup><var>b</var></sup> · T<sup><var>c</var></sup> · Θ<sup><var>d</var></sup> · I<sup><var>e</var></sup> · N<sup><var>f</var></sup> · J<sup><var>g</var></sup>, &emsp; <var>a</var>, …, <var>g</var> ∈ ℚ
                     </div>
-                </div>
-            </div>
-        </section>
 
-        <!-- ===============================================================
-             TAB 5: CATÁLOGO DE NÚMEROS ADIMENSIONALES
-             =============================================================== -->
-        <section id="tab-catalog" class="tab-panel">
-            <div class="section-header">
-                <h2><i class="fas fa-book-bookmark"></i> Compendio de Números Adimensionales Clásicos</h2>
-                <p>Explorá más de 20 números adimensionales fundamentales en mecánica de fluidos, transferencia de calor, transporte de masa y aerodinámica, con sus balances de fuerzas característicos y límites asintóticos.</p>
-            </div>
-
-            <div class="catalog-toolbar">
-                <div class="form-group catalog-search-input">
-                    <input type="text" id="catalog-search-input" class="form-input" placeholder="Buscar por nombre, símbolo (Re, Nu, Fr...), balance físico o dominio...">
-                </div>
-                <div class="form-group">
-                    <select id="catalog-domain-filter" class="form-select">
-                        <option value="ALL">Todos los dominios físicos</option>
-                    </select>
-                </div>
-            </div>
-
-            <div id="catalog-cards-container" class="catalog-grid"></div>
-        </section>
-
-        <!-- ===============================================================
-             TAB 6: TERMINAL CLI WEB INTERACTIVO
-             =============================================================== -->
-        <section id="tab-terminal" class="tab-panel">
-            <div class="section-header">
-                <h2><i class="fas fa-terminal"></i> Terminal Interactivo CLI de `dimensional`</h2>
-                <p>Ejecutá los comandos nativos de la CLI de Python directamente en tu navegador con resaltado de sintaxis y respuesta instantánea.</p>
-            </div>
-
-            <div class="terminal-window">
-                <div class="terminal-titlebar">
-                    <div class="terminal-dots">
-                        <span class="dot red"></span>
-                        <span class="dot yellow"></span>
-                        <span class="dot green"></span>
+                    <h3>6.2 Teorema Π de Vaschy–Buckingham (1892, 1914)</h3>
+                    <p>
+                        Si un fenómeno físico relaciona <var>n</var> magnitudes dimensionales {<var>q</var><sub>1</sub>, …, <var>q</var><sub>n</sub>} mediante una ecuación homogénea Φ(<var>q</var><sub>1</sub>, …, <var>q</var><sub>n</sub>) = 0 y la matriz dimensional <var>D</var> ∈ ℚ<sup><var>m</var>×<var>n</var></sup> tiene rango <var>r</var> = rango(<var>D</var>), entonces la relación equivale a una función entre exactamente <var>k</var> = <var>n</var> − <var>r</var> grupos adimensionales independientes:
+                    </p>
+                    <div class="math-block">
+                        Ψ(Π<sub>1</sub>, Π<sub>2</sub>, …, Π<sub><var>k</var></sub>) = 0
                     </div>
-                    <div class="terminal-title">dimensional-cli ~ bash — 80x24</div>
-                    <div></div>
-                </div>
 
-                <div id="terminal-output" class="terminal-body"></div>
+                    <h3>6.3 Espacio nulo ker(<var>D</var>) y no unicidad de la base</h3>
+                    <p>
+                        Un producto monomial Π = <var>q</var><sub>1</sub><sup><var>x</var><sub>1</sub></sup> · … · <var>q</var><sub>n</sub><sup><var>x</var><sub>n</sub></sup> es adimensional si y solo si el vector de exponentes <strong>x</strong> satisface el sistema lineal homogéneo:
+                    </p>
+                    <div class="math-block">
+                        <var>D</var> · <strong>x</strong> = <strong>0</strong> &emsp; ⇔ &emsp; <strong>x</strong> ∈ ker(<var>D</var>), &emsp; dim(ker(<var>D</var>)) = <var>n</var> − rango(<var>D</var>)
+                    </div>
+                    <p>
+                        La reducción exacta de Gauss-Jordan identifica variables pivote y variables libres. Cada vector base se escala por el MCM de sus denominadores y se divide por el MCD de sus numeradores para obtener exponentes enteros coprimos. Esta base no es única: cualquier cambio de base invertible sobre los exponentes genera otro conjunto válido de grupos Π.
+                    </p>
 
-                <div class="terminal-input-row">
-                    <span class="term-prompt">$ dimensional</span>
-                    <input type="text" id="terminal-input" class="terminal-cli-input" placeholder="Escribí un comando (ej: demo, check F=m*a, pi rho v L mu F, scale L=0.04 froude)..." autocomplete="off" spellcheck="false">
-                </div>
-            </div>
-        </section>
+                    <h3>6.4 Alcance y límites del análisis dimensional</h3>
+                    <ul>
+                        <li>No determina constantes numéricas adimensionales (por ejemplo, el factor 2π en el péndulo simple o el factor 1/2 en la presión dinámica).</li>
+                        <li>No determina la forma funcional Φ(Π<sub>2</sub>, …) cuando existe más de un grupo independiente.</li>
+                        <li>La validez del resultado depende enteramente de que la lista inicial de variables físicas no omita ningún parámetro relevante ni incluya magnitudes espurias acopladas.</li>
+                    </ul>
 
-        <!-- ===============================================================
-             TAB 7: TRATADO TEÓRICO
-             =============================================================== -->
-        <section id="tab-theory" class="tab-panel">
-            <article class="theory-article">
-                <h2>Fundamentos Rigurosos del Análisis Dimensional y Similitud</h2>
+                    <h3>6.5 Incompatibilidad Froude–Reynolds en ensayos de modelos</h3>
+                    <p>
+                        En hidrodinámica de superficie libre, mantener simultáneamente <var>Fr</var><sub>m</sub> = <var>Fr</var><sub>p</sub> y <var>Re</var><sub>m</sub> = <var>Re</var><sub>p</sub> con el mismo fluido (<var>λ</var><sub>ν</sub> = 1) bajo la misma gravedad (<var>λ</var><sub>g</sub> = 1) impone √<var>λ</var><sub>L</sub> = 1 / <var>λ</var><sub>L</sub>, cuya única solución real positiva es <var>λ</var><sub>L</sub> = 1 (escala natural). En ensayos navales se aplica la descomposición de William Froude (<var>C</var><sub>T</sub> = <var>C</var><sub>F</sub>(<var>Re</var>) + <var>C</var><sub>W</sub>(<var>Fr</var>)).
+                    </p>
 
-                <div class="theory-callout">
-                    <h4><i class="fas fa-info-circle"></i> Enfoque Computacional Exacto</h4>
-                    <p>A diferencia de los paquetes tradicionales basados en aritmética de coma flotante IEEE 754 (que sufren truncamientos al calcular determinantes o rangos de matrices mal condicionadas), <code>dimensional</code> utiliza aritmética racional pura con enteros arbitrarios ($\mathbb{Q}$). Esto garantiza que el rango de la matriz dimensional y los vectores generadores del espacio nulo $\ker(D)$ sean estrictamente exactos.</p>
-                </div>
+                    <h3>6.6 Referencia de la CLI en Python</h3>
+                    <p>
+                        El paquete Python incluye motor simbólico (<code>sympy</code>), catálogo YAML, interfaz local en Streamlit y línea de comandos ejecutable con <code>uv</code>:
+                    </p>
+                    <pre class="code-block"><code>uv sync
+uv run dimensional check "F = m*a"
+uv run dimensional pi rho v L F mu
+uv run dimensional explain "rho * v^2 / 2"
+uv run dimensional recognize "rho * v * L / mu"
+uv run dimensional scale L=0.04 rho=1 g=1 Froude
+uv run dimensional synthesize time length gravity
+uv run dimensional demo</code></pre>
+                </article>
+            </section>
 
-                <h3>1. El Principio de Homogeneidad Dimensional de Fourier (1822)</h3>
-                <p>En su célebre obra <em>Théorie analytique de la chaleur</em>, Joseph Fourier estableció que cualquier ecuación que describa un fenómeno físico real debe ser dimensionalmente homogénea: todos los términos que se suman o restan deben tener exactamente la misma dimensión física, y el miembro izquierdo debe coincidir idénticamente con el derecho.</p>
-                <p>Formalmente, en el Sistema Internacional (SI), toda magnitud física derivada $Q$ se expresa como una combinación monomial de siete dimensiones base fundamentales:</p>
-                <p>$$[Q] = \mathsf{M}^a \, \mathsf{L}^b \, \mathsf{T}^c \, \Theta^d \, \mathsf{I}^e \, \mathsf{N}^f \, \mathsf{J}^g, \quad \text{con } a,b,c,d,e,f,g \in \mathbb{Q}$$</p>
+        </main>
+    </div>
 
-                <h3>2. El Teorema $\Pi$ de Vaschy-Buckingham (1892, 1914)</h3>
-                <p>Formulado inicialmente por el ingeniero francés Aimé Vaschy en 1892 y formalizado por Edgar Buckingham en 1914, el teorema establece:</p>
-                <p><em>Si un proceso físico involucra $n$ magnitudes físicas independientes $\{q_1, q_2, \dots, q_n\}$, relacionadas por una función dimensionalmente homogénea $\Phi(q_1, \dots, q_n) = 0$, y dichas magnitudes abarcan $r$ dimensiones fundamentales independientes (donde $r = \mathrm{rango}(D)$ es el rango de la matriz dimensional), entonces la ecuación puede reescribirse de manera completamente equivalente en términos de $k = n - r$ números adimensionales independientes:</em></p>
-                <p>$$\Psi(\Pi_1, \Pi_2, \dots, \Pi_k) = 0$$</p>
-
-                <h3>3. Geometría del Espacio Nulo (Kernel de la Matriz Dimensional)</h3>
-                <p>La construcción sistemática de los grupos $\Pi$ es un problema de álgebra lineal pura. Sea $D \in \mathbb{Q}^{m \times n}$ la matriz dimensional del problema, donde la fila $i$ representa la dimensión fundamental $d_i$ y la columna $j$ representa los exponentes dimensionales de la variable $q_j$.</p>
-                <p>Un monomio $\Pi = q_1^{k_1} q_2^{k_2} \dots q_n^{k_n}$ es adimensional si y sólo si el vector de exponentes $\mathbf{k} = [k_1, \dots, k_n]^T$ satisface el sistema homogéneo:</p>
-                <p>$$D \mathbf{k} = \mathbf{0}$$</p>
-                <p>Por lo tanto, el conjunto de todos los grupos adimensionales posibles forma el <strong>espacio nulo</strong> (o kernel) de la matriz $D$:</p>
-                <p>$$\mathbf{k} \in \ker(D)$$</p>
-                <p>Aplicando el <strong>Teorema Rango-Nulidad</strong> de Sylvester:</p>
-                <p>$$\dim(\ker(D)) = n - \mathrm{rango}(D) = k$$</p>
-                <p>Mediante eliminación de Gauss-Jordan exacta con pivoteo completo, obtenemos la forma escalonada reducida por filas (RREF). Las columnas libres determinan los parámetros arbitrarios, los cuales normalizamos multiplicando por el mínimo común múltiplo (MCM) de los denominadores y dividiendo por el máximo común divisor (MCD) para obtener bases enteras coprimas irreducibles.</p>
-
-                <h3>4. Leyes de Similitud y Efectos de Escala (Model Testing)</h3>
-                <p>Para extrapolar resultados de un modelo a escala (laboratorio o túnel aerodinámico) a un prototipo a escala real, deben cumplirse tres niveles jerárquicos de similitud:</p>
-                <ol>
-                    <li><strong>Similitud Geométrica:</strong> Todas las dimensiones lineales del modelo guardan una razón constante con las del prototipo ($\lambda_L = L_m / L_p$).</li>
-                    <li><strong>Similitud Cinemática:</strong> Las líneas de corriente y las velocidades en puntos homólogos son proporcionales en magnitud y paralelas en dirección ($\lambda_v = v_m / v_p$).</li>
-                    <li><strong>Similitud Dinámica:</strong> Todas las fuerzas actuantes (inercia, viscosidad, gravedad, presión, elasticidad, tensión superficial) mantienen razones constantes en puntos correspondientes.</li>
-                </ol>
-
-                <h3>5. El Dilema Froude-Reynolds en Ensayos Navales</h3>
-                <p>Uno de los ejemplos más notables de incompatibilidad experimental ocurre en la hidrodinámica de buques y canales de superficie libre. La resistencia total de un casco involucra fuerzas de resistencia por formación de olas (gobernadas por el número de Froude $Fr = v / \sqrt{gL}$) y resistencia de fricción viscosa en la capa límite (gobernada por el número de Reynolds $Re = \rho v L / \mu$).</p>
-                <p>Para igualar simultáneamente $Fr_m = Fr_p$ y $Re_m = Re_p$ usando el mismo fluido (agua, $\lambda_\mu = 1, \lambda_\rho = 1$ bajo gravedad natural $\lambda_g = 1$):</p>
-                <ul>
-                    <li>Por Froude: $\lambda_v = \sqrt{\lambda_L}$</li>
-                    <li>Por Reynolds: $\lambda_v = 1 / \lambda_L$</li>
-                </ul>
-                <p>Igualando ambas condiciones:</p>
-                <p>$$\sqrt{\lambda_L} = \frac{1}{\lambda_L} \implies \lambda_L^{1.5} = 1 \implies \lambda_L = 1$$</p>
-                <p>Es decir, ¡la única manera de satisfacer ambas condiciones simultáneamente con agua es construyendo el modelo a escala 1:1! La genialidad de William Froude consistió en descomponer analíticamente el coeficiente de resistencia total $C_T = C_F(Re) + C_W(Fr)$, calculando $C_F$ mediante correlaciones de placa plana y escalando $C_W$ por Froude.</p>
-            </article>
-        </section>
-
-    </main>
-
-    <!-- SITE FOOTER -->
     <footer class="site-footer">
-        <div class="footer-content">
-            <div class="footer-brand">
-                <strong>dimensional</strong> — Laboratorio de Análisis Dimensional &copy; 2026 Loren Hey.
-            </div>
-            <div class="footer-links">
-                <a href="https://github.com/lorenhey/dimensional" target="_blank"><i class="fab fa-github"></i> Código Fuente</a>
-                <a href="https://lorenhey.github.io/" target="_blank"><i class="fas fa-globe"></i> Portfolio</a>
-            </div>
+        <div class="footer-inner">
+            <p>
+                <strong>dimensional</strong> — Obra propia dedicada al dominio público bajo
+                <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0 1.0 Universal</a>
+                (<a href="https://github.com/lorenhey/dimensional/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a>).
+                Las dependencias externas del paquete Python (SymPy, Pint, Pydantic, Typer, Rich, PyYAML, Streamlit) conservan sus licencias originales.
+            </p>
+            <p class="footer-links">
+                <a href="https://github.com/lorenhey/dimensional" target="_blank" rel="noopener noreferrer">Código fuente</a>
+                ·
+                <a href="https://lorenhey.github.io/" target="_blank" rel="noopener noreferrer">lorenhey</a>
+            </p>
         </div>
     </footer>
 
-    <!-- SCRIPTS -->
     <script src="js/dimension-data.js"></script>
     <script src="js/dimensional-engine.js"></script>
     <script src="js/matrix-renderer.js"></script>

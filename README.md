@@ -1,51 +1,48 @@
 # dimensional
 
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live%20Lab-brightgreen?style=flat-square&logo=github)](https://lorenhey.github.io/dimensional/)
-[![Version](https://img.shields.io/badge/version-2.2.0-blue?style=flat-square)](https://github.com/lorenhey/dimensional)
-[![Python](https://img.shields.io/badge/python->=3.12-blue?style=flat-square&logo=python)](https://www.python.org/)
-[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Web-black?style=flat-square)](https://lorenhey.github.io/dimensional/)
+[![Version](https://img.shields.io/badge/version-2.2.0-black?style=flat-square)](https://github.com/lorenhey/dimensional)
+[![Python](https://img.shields.io/badge/python-%3E%3D3.12-black?style=flat-square)](https://www.python.org/)
+[![License: CC0-1.0](https://img.shields.io/badge/License-CC0%201.0-black?style=flat-square)](https://creativecommons.org/publicdomain/zero/1.0/)
 
-> **Motor Computacional y Laboratorio Interactivo para Análisis Dimensional, Álgebra de Unidades, Grupos $\Pi$ de Vaschy-Buckingham y Similitud Física.**
+Motor computacional para análisis dimensional exacto sobre ℚ, teorema Π de Vaschy–Buckingham, verificación de homogeneidad de Fourier, síntesis de leyes de potencia y similitud física.
 
-Visita el laboratorio interactivo en tu navegador:  
-👉 **[https://lorenhey.github.io/dimensional/](https://lorenhey.github.io/dimensional/)**
-
----
-
-## ⚡ Características Principales
-
-- **Laboratorio Web Interactivo (Zero-Backend)**: Aplicación web client-side SPA que ejecuta reducción de Gauss-Jordan y cálculo de espacio nulo $\ker(D)$ en JavaScript con aritmética racional pura (`BigInt`).
-- **Álgebra Dimensional Exacta**: Representación de dimensiones como vectores racionales sobre las dimensiones fundamentales del Sistema Internacional ($[M], [L], [T], [\Theta], [I], [N], [J]$).
-- **Teorema $\Pi$ de Buckingham**: Construye la matriz dimensional $D \in \mathbb{Q}^{m \times n}$, calcula su rango algebraico $r = \mathrm{rango}(D)$ y extrae la base canónica irreducible de $k = n - r$ grupos adimensionales independientes.
-- **Verificador de Homogeneidad Dimensional**: Evalúa expresiones y ecuaciones matemáticas complejas, comprobando el principio de Fourier y detectando sumas de términos dimensionalmente incompatibles.
-- **Estudio de Similitud y Leyes de Escala**: Resuelve relaciones entre modelo y prototipo ($\lambda_L, \lambda_v, \lambda_Q, \lambda_F, \lambda_P$) y diagnostica automáticamente **conflictos de similitud** (ej. Froude vs. Reynolds en hidrodinámica naval).
-- **Síntesis Monomial de Leyes de Potencia**: Deduce relaciones exponenciales exactas (ej. período del péndulo simple $T \propto \sqrt{L/g}$, radio de choque nuclear de G.I. Taylor $R(t) \propto E^{1/5} \rho^{-1/5} t^{2/5}$).
-- **Compendio de Números Adimensionales**: Catálogo exhaustivo de más de 20 números clásicos ($Re, Fr, Nu, Pr, Ma, We, Gr, Eu, St, Pe, Bi, Fo, Ra, Sc, Sh, Kn, Wo, C_d$) con definiciones físicas, regímenes de validez y límites asintóticos.
-- **Simulador de Terminal CLI**: Emulador web interactivo con historial y comandos nativos (`check`, `pi`, `scale`, `synthesize`, `explain`, `recognize`, `demo`).
+Versión web estática (sin backend ni dependencias CDN):
+[https://lorenhey.github.io/dimensional/](https://lorenhey.github.io/dimensional/)
 
 ---
 
-## 🚀 Instalación y Uso Local
+## Alcance técnico
 
-Este proyecto utiliza [`uv`](https://docs.astral.sh/uv/) como gestor de paquetes de alto rendimiento.
+- **Aplicación web estática autocontenida**: HTML, CSS y JavaScript escritos a mano, sin frameworks ni CDNs externos. Incluye selector de tema **Sistema / Claro / Oscuro** (blanco y negro clásicos, con `Sistema` por defecto) y funciona completamente offline.
+- **Álgebra dimensional exacta sobre ℚ**: representación de magnitudes como vectores racionales sobre las siete dimensiones fundamentales del Sistema Internacional (M, L, T, Θ, I, N, J), usando `BigInt` en JavaScript y `sympy.Rational` en Python.
+- **Teorema Π de Buckingham y espacio nulo**: construye la matriz dimensional `D ∈ ℚ^(m×n)`, ejecuta eliminación exacta de Gauss-Jordan (con derivación paso a paso), calcula rango `r` y extrae una base entera irreducible de `ker(D)` con `k = n − r` grupos adimensionales independientes.
+- **Reconocimiento algebraico de grupos**: identifica grupos adimensionales y sus inversos o potencias (por ejemplo `Re`, `Re⁻¹`, `Fr⁻²`, `C_d`, `Eu`, `Nu`, `Pe`, `We`) comparando proporcionalidad racional de exponentes no nulos, no cadenas de texto.
+- **Verificador de homogeneidad y evaluador de expresiones**: valida ecuaciones según el principio de Fourier (mostrando la dimensión del factor faltante ante inconsistencias) y evalúa expresiones sueltas (incluyendo `sqrt(...)` y exponentes racionales como `^(1/2)`).
+- **Similitud física y leyes de escala**: calcula relaciones modelo/prototipo (`λ_L, λ_v, λ_t, λ_a, λ_Q, λ_F, λ_p, λ_P`) para criterios de Froude, Reynolds y Mach, diagnosticando conflictos de semejanza (Froude–Reynolds, Reynolds–Froude y Mach–Reynolds).
+- **Síntesis de leyes de potencia**: resuelve exponentes racionales exactos de `Y = C · X₁^(a₁) · …`, reportando inconsistencias, grados de libertad y la indeterminación de la constante adimensional `C`.
+- **Catálogo de números adimensionales**: biblioteca de referencia con definición, balance físico, interpretación, límites asintóticos y referencia bibliográfica.
+
+---
+
+## Instalación y uso local (Python)
+
+El paquete Python utiliza [`uv`](https://docs.astral.sh/uv/):
 
 ```bash
-# Clonar el repositorio
 git clone https://github.com/lorenhey/dimensional.git
 cd dimensional
-
-# Instalar dependencias
 uv sync
 ```
 
----
+### Ejemplos de CLI
 
-## 💻 Ejemplos de Línea de Comandos (CLI)
+#### 1. Verificar homogeneidad de una ecuación
 
-### 1. Verificar Homogeneidad de una Ecuación
 ```bash
 uv run dimensional check "F = m*a"
 ```
+
 ```text
 LEFT:  M L T^-2
 RIGHT: M L T^-2
@@ -53,10 +50,12 @@ RIGHT: M L T^-2
 dimensionally consistent
 ```
 
-### 2. Calcular Grupos Adimensionales $\Pi$ (Caso Arrastre en Esfera)
+#### 2. Calcular grupos adimensionales Π (arrastre en esfera)
+
 ```bash
 uv run dimensional pi rho v L F mu
 ```
+
 ```text
 variables: 5
 rank: 3
@@ -66,10 +65,12 @@ Pi_1 = rho * v^2 * L^2 / F
 Pi_2 = rho * v * L / mu
 ```
 
-### 3. Explicar la Composición Dimensional de una Expresión
+#### 3. Explicar la dimensión de una expresión
+
 ```bash
 uv run dimensional explain "rho * v^2 / 2"
 ```
+
 ```text
 Expression: rho * v^2 / 2
 Dimension:  M L^-1 T^-2
@@ -78,10 +79,12 @@ Compatible quantities:
   - pressure: Fuerza aplicada perpendicularmente a la superficie por unidad de área.
 ```
 
-### 4. Resolver Leyes de Escala y Diagnosticar Conflictos
+#### 4. Resolver leyes de escala y conflictos
+
 ```bash
 uv run dimensional scale L=0.04 rho=1 g=1 Froude
 ```
+
 ```text
 Similarity Criterion: Número de Froude
 Scale Ratios (model / prototype):
@@ -92,40 +95,35 @@ Scale Ratios (model / prototype):
   lambda_F = 0.000064
 ```
 
-### 5. Lanzar Interfaz Gráfica Local (Streamlit)
+#### 5. Interfaz local opcional en Streamlit
+
 ```bash
 uv run streamlit run src/dimensional/gui/app.py
 ```
 
 ---
 
-## 🐍 API de Python
+## API de Python
 
 ```python
-import sympy as sp
 from dimensional.core.dimensions import Dimension
 from dimensional.core.quantities import Quantity
 from dimensional.pi.builder import build_pi_groups
-from dimensional.equations.checker import check_equation
 
-# Definición de magnitudes
-F = Quantity('F', Dimension({'M': 1, 'L': 1, 'T': -2}))
-rho = Quantity('rho', Dimension({'M': 1, 'L': -3}))
-v = Quantity('v', Dimension({'L': 1, 'T': -1}))
-L = Quantity('L', Dimension({'L': 1}))
-mu = Quantity('mu', Dimension({'M': 1, 'L': -1, 'T': -1}))
+F = Quantity("F", Dimension({"M": 1, "L": 1, "T": -2}))
+rho = Quantity("rho", Dimension({"M": 1, "L": -3}))
+v = Quantity("v", Dimension({"L": 1, "T": -1}))
+L = Quantity("L", Dimension({"L": 1}))
+mu = Quantity("mu", Dimension({"M": 1, "L": -1, "T": -1}))
 
-# Teorema Pi de Buckingham
-grupos = build_pi_groups([rho, v, L, F, mu])
-for i, g in enumerate(grupos, 1):
+groups = build_pi_groups([rho, v, L, F, mu])
+for i, g in enumerate(groups, 1):
     print(f"Pi_{i} = {g}")
 ```
 
 ---
 
-## 🧪 Validación y Tests
-
-Para ejecutar la suite completa de pruebas unitarias:
+## Pruebas
 
 ```bash
 uv run pytest
@@ -133,8 +131,8 @@ uv run pytest
 
 ---
 
-## 📜 Licencia
+## Licencia y dominio público
 
-Distribuido bajo la Licencia MIT. Consulta `LICENSE` para más detalles.
-
-Desarrollado con rigor ingenieril por **Loren Hey** (2026).
+- **Obra original de este repositorio** (código Python en `src/`, pruebas en `tests/`, ejemplos en `examples/`, interfaz web estática en `index.html`, `css/`, `js/` y documentación): dedicada al **Dominio Público — [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)**. Consultá el texto legal íntegro en [`LICENSE`](LICENSE).
+- **Activos de terceros en la web estática**: ninguno. La web no carga librerías, fuentes ni íconos desde CDNs externos.
+- **Dependencias externas del paquete Python**: las bibliotecas instaladas mediante gestores de paquetes (`pint`, `pydantic`, `pyyaml`, `rich`, `streamlit`, `sympy`, `typer`, y en desarrollo `pytest`, `pytest-cov`) no forman parte del repositorio y conservan sus licencias originales.

@@ -1,3 +1,8 @@
+"""Reconocimiento algebraico de grupos adimensionales contra el catálogo (ES / EN).
+
+Algebraic matching of dimensionless groups against the catalog (ES / EN).
+"""
+
 import sympy as sp
 from typing import Dict, List, Tuple
 from dimensional.catalog.registry import DimensionlessNumberSchema

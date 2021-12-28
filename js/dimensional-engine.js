@@ -1,8 +1,20 @@
 /**
  * dimensional — Motor computacional exacto sobre Q (BigInt) para análisis dimensional,
- * teorema Pi de Buckingham, homogeneidad, leyes de potencia y similitud física.
- * Dominio público — CC0 1.0 Universal.
+ * teorema Pi de Buckingham, homogeneidad, leyes de potencia y similitud física (ES / EN).
+ * Exact rational engine over Q (BigInt) for dimensional analysis, Buckingham Pi theorem,
+ * homogeneity, power laws, and physical similarity (ES / EN).
+ * Dominio público / Public domain — CC0 1.0 Universal.
  */
+
+function getActiveLang(explicitLang) {
+    if (explicitLang === 'en' || explicitLang === 'es') return explicitLang;
+    if (typeof window !== 'undefined' && window.DIMENSIONAL_LANG === 'en') return 'en';
+    return 'es';
+}
+
+function localizedText(es, en, explicitLang) {
+    return getActiveLang(explicitLang) === 'en' ? en : es;
+}
 
 const SUPERSCRIPT_MAP = {
     '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴',
@@ -35,7 +47,7 @@ class Rational {
         if (typeof den === 'number') den = BigInt(Math.round(den));
         else if (typeof den === 'string') den = BigInt(den.trim());
 
-        if (den === 0n) throw new Error("División por cero en aritmética racional.");
+        if (den === 0n) throw new Error(localizedText("División por cero en aritmética racional.", "Division by zero in rational arithmetic."));
         if (den < 0n) {
             num = -num;
             den = -den;
@@ -75,7 +87,7 @@ class Rational {
             }
             val = Number(trimmed);
         }
-        if (!Number.isFinite(val)) throw new Error(`Valor numérico inválido: ${val}`);
+        if (!Number.isFinite(val)) throw new Error(localizedText(`Valor numérico inválido: ${val}`, `Invalid numeric value: ${val}`));
         if (Number.isInteger(val)) return new Rational(BigInt(val), 1n);
         const s = val.toString();
         if (s.includes('e') || s.includes('E')) {
@@ -111,7 +123,7 @@ class Rational {
 
     div(o) {
         const other = o instanceof Rational ? o : Rational.fromNumber(o);
-        if (other.isZero()) throw new Error("División por cero.");
+        if (other.isZero()) throw new Error(localizedText("División por cero.", "Division by zero."));
         return new Rational(this.num * other.den, this.den * other.num);
     }
 
@@ -188,7 +200,7 @@ class Dimension {
     }
 
     mul(other) {
-        if (!(other instanceof Dimension)) throw new TypeError("Solo se pueden multiplicar Dimensiones entre sí.");
+        if (!(other instanceof Dimension)) throw new TypeError(localizedText("Solo se pueden multiplicar Dimensiones entre sí.", "Only Dimension instances can be multiplied."));
         const newVec = { ...this._vector };
         for (const [k, v] of Object.entries(other._vector)) {
             const cur = newVec[k] || new Rational(0n);
@@ -200,7 +212,7 @@ class Dimension {
     }
 
     div(other) {
-        if (!(other instanceof Dimension)) throw new TypeError("Solo se pueden dividir Dimensiones entre sí.");
+        if (!(other instanceof Dimension)) throw new TypeError(localizedText("Solo se pueden dividir Dimensiones entre sí.", "Only Dimension instances can be divided."));
         const newVec = { ...this._vector };
         for (const [k, v] of Object.entries(other._vector)) {
             const cur = newVec[k] || new Rational(0n);
@@ -330,8 +342,9 @@ class CatalogMatcher {
      * Dos monomios son equivalentes si sus vectores de exponentes son múltiplos racionales no nulos:
      *   actual = power * signature
      */
-    static matchExponents(expByQuantityId) {
+    static matchExponents(expByQuantityId, explicitLang) {
         if (typeof DIMENSIONLESS_NUMBERS === 'undefined') return null;
+        const lang = getActiveLang(explicitLang);
 
         // Normalizar mapa por rol canónico eliminando exponentes nulos
         const actual = {};
@@ -380,7 +393,7 @@ class CatalogMatcher {
                     return {
                         number: num,
                         power: ratio,
-                        relationText: CatalogMatcher.describeRelation(num, ratio)
+                        relationText: CatalogMatcher.describeRelation(num, ratio, lang)
                     };
                 }
             }
@@ -389,14 +402,20 @@ class CatalogMatcher {
         return null;
     }
 
-    static describeRelation(num, power) {
+    static describeRelation(num, power, explicitLang) {
+        const lang = getActiveLang(explicitLang);
+        const name = (lang === 'en' && num.nameEn) ? num.nameEn : num.name;
         if (power.eq(new Rational(1n))) {
-            return `${num.name} (${num.symbol})`;
+            return `${name} (${num.symbol})`;
         }
         if (power.eq(new Rational(-1n))) {
-            return `Inverso de ${num.name} (${num.symbol}⁻¹)`;
+            return lang === 'en'
+                ? `Inverse of ${name} (${num.symbol}⁻¹)`
+                : `Inverso de ${name} (${num.symbol}⁻¹)`;
         }
-        return `${num.name} elevado a ${power.toDisplay()} (${num.symbol}${toSuperscript(power.toString())})`;
+        return lang === 'en'
+            ? `${name} to the power ${power.toDisplay()} (${num.symbol}${toSuperscript(power.toString())})`
+            : `${name} elevado a ${power.toDisplay()} (${num.symbol}${toSuperscript(power.toString())})`;
     }
 }
 
@@ -442,6 +461,7 @@ class DimensionalMatrix {
 
         steps.push({
             desc: 'Matriz dimensional inicial D',
+            descEn: 'Initial dimensional matrix D',
             matrix: A.map(r => r.map(c => new Rational(c.num, c.den)))
         });
 
@@ -461,6 +481,7 @@ class DimensionalMatrix {
                 A[r] = temp;
                 steps.push({
                     desc: `Intercambio de filas: F${r + 1} ↔ F${i + 1}`,
+                    descEn: `Row swap: R${r + 1} ↔ R${i + 1}`,
                     matrix: A.map(row => row.map(c => new Rational(c.num, c.den)))
                 });
             }
@@ -472,6 +493,7 @@ class DimensionalMatrix {
                 }
                 steps.push({
                     desc: `Normalización de pivote: F${r + 1} ← F${r + 1} / (${pivot.toDisplay()})`,
+                    descEn: `Pivot normalization: R${r + 1} ← R${r + 1} / (${pivot.toDisplay()})`,
                     matrix: A.map(row => row.map(c => new Rational(c.num, c.den)))
                 });
             }
@@ -484,6 +506,7 @@ class DimensionalMatrix {
                     }
                     steps.push({
                         desc: `Eliminación: F${row + 1} ← F${row + 1} − (${factor.toDisplay()}) · F${r + 1}`,
+                        descEn: `Elimination: R${row + 1} ← R${row + 1} − (${factor.toDisplay()}) · R${r + 1}`,
                         matrix: A.map(rw => rw.map(c => new Rational(c.num, c.den)))
                     });
                 }
@@ -577,7 +600,7 @@ class DimensionalMatrix {
 
             expById[q.id] = exp;
             if (exp !== 0) {
-                activeExponents.push({ id: q.id, name: q.name, symbol: sym, html: symHtml, exp });
+                activeExponents.push({ id: q.id, name: q.name, nameEn: q.nameEn || q.name, symbol: sym, html: symHtml, exp });
             }
 
             if (exp > 0) {
@@ -685,7 +708,7 @@ class EquationParser {
                 i++;
                 continue;
             }
-            throw new Error(`Carácter inesperado en la expresión: '${c}'.`);
+            throw new Error(localizedText(`Carácter inesperado en la expresión: '${c}'.`, `Unexpected character in expression: '${c}'.`));
         }
         return tokens;
     }
@@ -734,7 +757,7 @@ class EquationParser {
      */
     static evaluateDetailed(expr, context = {}) {
         const tokens = EquationParser.tokenize(expr);
-        if (tokens.length === 0) throw new Error('Expresión vacía.');
+        if (tokens.length === 0) throw new Error(localizedText('Expresión vacía.', 'Empty expression.'));
         let pos = 0;
 
         function peek() {
@@ -743,9 +766,9 @@ class EquationParser {
 
         function consume(expectedType) {
             const tok = tokens[pos];
-            if (!tok) throw new Error(`Se esperaba '${expectedType}' pero la expresión terminó antes.`);
+            if (!tok) throw new Error(localizedText(`Se esperaba '${expectedType}' pero la expresión terminó antes.`, `Expected '${expectedType}' but reached end of expression.`));
             if (expectedType && tok.type !== expectedType) {
-                throw new Error(`Se esperaba '${expectedType}', pero se encontró '${tok.value}'.`);
+                throw new Error(localizedText(`Se esperaba '${expectedType}', pero se encontró '${tok.value}'.`, `Expected '${expectedType}', found '${tok.value}'.`));
             }
             pos++;
             return tok;
@@ -757,9 +780,10 @@ class EquationParser {
                 const op = consume().type;
                 const right = parseT();
                 if (!left.dim.eq(right.dim)) {
-                    throw new Error(
-                        `Incompatibilidad dimensional en '${op}': el término izquierdo tiene dimensión ${left.dim.toString()} y el derecho ${right.dim.toString()}.`
-                    );
+                    throw new Error(localizedText(
+                        `Incompatibilidad dimensional en '${op}': el término izquierdo tiene dimensión ${left.dim.toString()} y el derecho ${right.dim.toString()}.`,
+                        `Dimensional mismatch in '${op}': left term has dimension ${left.dim.toString()} and right term has ${right.dim.toString()}.`
+                    ));
                 }
                 let val = null;
                 if (left.val !== null && right.val !== null) {
@@ -797,10 +821,16 @@ class EquationParser {
                 consume('^');
                 const expNode = parseF();
                 if (!expNode.dim.isDimensionless()) {
-                    throw new Error(`El exponente debe ser adimensional; se obtuvo ${expNode.dim.toString()}.`);
+                    throw new Error(localizedText(
+                        `El exponente debe ser adimensional; se obtuvo ${expNode.dim.toString()}.`,
+                        `Exponent must be dimensionless; got ${expNode.dim.toString()}.`
+                    ));
                 }
                 if (expNode.val === null) {
-                    throw new Error('El exponente debe evaluarse a un número racional explícito (p. ej. 2, -1, 1/2).');
+                    throw new Error(localizedText(
+                        'El exponente debe evaluarse a un número racional explícito (p. ej. 2, -1, 1/2).',
+                        'Exponent must evaluate to an explicit rational number (e.g. 2, -1, 1/2).'
+                    ));
                 }
                 const expRat = expNode.val;
                 const dim = left.dim.pow(expRat);
@@ -821,7 +851,7 @@ class EquationParser {
 
         function parseF() {
             const tok = peek();
-            if (!tok) throw new Error('Expresión incompleta.');
+            if (!tok) throw new Error(localizedText('Expresión incompleta.', 'Incomplete expression.'));
 
             if (tok.type === '+') {
                 consume('+');
@@ -893,17 +923,17 @@ class EquationParser {
                         dim,
                         val: null,
                         monomial: { [match.id]: new Rational(1n) },
-                        terms: [{ token: name, name: match.name, symbol: match.symbol, html: match.html, dim }]
+                        terms: [{ token: name, name: match.name, nameEn: match.nameEn || match.name, symbol: match.symbol, html: match.html, dim }]
                     };
                 }
-                throw new Error(`Variable física desconocida: '${name}'. Consultá los símbolos disponibles en el catálogo.`);
+                throw new Error(localizedText(`Variable física desconocida: '${name}'. Consultá los símbolos disponibles en el catálogo.`, `Unknown physical variable: '${name}'. Check the available symbols in the catalog.`));
             }
-            throw new Error(`Token no reconocido: '${tok.value}'.`);
+            throw new Error(localizedText(`Token no reconocido: '${tok.value}'.`, `Unrecognized token: '${tok.value}'.`));
         }
 
         const res = parseE();
         if (pos < tokens.length) {
-            throw new Error(`Tokens adicionales no procesados: '${tokens.slice(pos).map(t => t.value).join(' ')}'.`);
+            throw new Error(localizedText(`Tokens adicionales no procesados: '${tokens.slice(pos).map(t => t.value).join(' ')}'.`, `Unprocessed trailing tokens: '${tokens.slice(pos).map(t => t.value).join(' ')}'.`));
         }
         return res;
     }
@@ -920,7 +950,7 @@ class EquationParser {
     static checkEquation(equationStr, context = {}) {
         const parts = equationStr.split('=');
         if (parts.length !== 2) {
-            throw new Error("La ecuación debe contener exactamente un signo '=' separando ambos miembros.");
+            throw new Error(localizedText("La ecuación debe contener exactamente un signo '=' separando ambos miembros.", "Equation must contain exactly one '=' sign separating both sides."));
         }
         const lhsStr = parts[0].trim();
         const rhsStr = parts[1].trim();
@@ -968,9 +998,13 @@ class PowerLawSolver {
      * Resuelve Y = C · X_1^(a_1) · X_2^(a_2) · ... en aritmética racional exacta.
      * Incluye TODAS las dimensiones activas presentes en la unión (base ∪ objetivo).
      */
-    static solve(targetQuantity, basisQuantities) {
+    static solve(targetQuantity, basisQuantities, explicitLang) {
+        const lang = getActiveLang(explicitLang);
         if (!basisQuantities || basisQuantities.length === 0) {
-            return { possible: false, message: 'Seleccioná al menos una variable base.' };
+            return {
+                possible: false,
+                message: localizedText('Seleccioná al menos una variable base.', 'Select at least one basis variable.', lang)
+            };
         }
 
         const baseOrder = ['M', 'L', 'T', 'Theta', 'I', 'N', 'J'];
@@ -986,7 +1020,10 @@ class PowerLawSolver {
         const n = basisQuantities.length;
 
         if (m === 0) {
-            return { possible: false, message: 'Todas las variables seleccionadas son adimensionales.' };
+            return {
+                possible: false,
+                message: localizedText('Todas las variables seleccionadas son adimensionales.', 'All selected variables are dimensionless.', lang)
+            };
         }
 
         // Matriz aumentada [A | b]
@@ -1044,11 +1081,23 @@ class PowerLawSolver {
                     basisQuantities.every(q => q.dimension.get(d).isZero())
                 );
                 const detail = missingDims.length > 0
-                    ? ` Dimensiones presentes en el objetivo pero ausentes en la base: [${missingDims.join(', ')}].`
-                    : ' Las dimensiones de la base no generan la dimensión objetivo.';
+                    ? localizedText(
+                        ` Dimensiones presentes en el objetivo pero ausentes en la base: [${missingDims.join(', ')}].`,
+                        ` Dimensions present in the target but absent from the basis: [${missingDims.join(', ')}].`,
+                        lang
+                    )
+                    : localizedText(
+                        ' Las dimensiones de la base no generan la dimensión objetivo.',
+                        ' The basis dimensions do not span the target dimension.',
+                        lang
+                    );
                 return {
                     possible: false,
-                    message: `No existe combinación exponencial dimensionalmente compatible.${detail}`
+                    message: localizedText(
+                        `No existe combinación exponencial dimensionalmente compatible.${detail}`,
+                        `No dimensionally consistent power-law combination exists.${detail}`,
+                        lang
+                    )
                 };
             }
         }
@@ -1067,6 +1116,7 @@ class PowerLawSolver {
         const entries = basisQuantities.map((q, idx) => ({
             id: q.id,
             name: q.name,
+            nameEn: q.nameEn || q.name,
             symbol: q.symbol || q.id,
             html: q.html || `<var>${escapeHtml(q.symbol || q.id)}</var>`,
             latex: q.latex || q.symbol || q.id,
@@ -1119,16 +1169,20 @@ class SimilarityEngine {
         return x.toExponential(3);
     }
 
-    static solveScaling({ criterion, lambda_L, lambda_rho = 1, lambda_g = 1, lambda_mu = 1 }) {
+    static solveScaling({ criterion, lambda_L, lambda_rho = 1, lambda_g = 1, lambda_mu = 1, lang: explicitLang }) {
+        const lang = getActiveLang(explicitLang);
+        const isEn = lang === 'en';
+        const t = (es, en) => (isEn ? en : es);
+
         const L = parseFloat(lambda_L);
         const rho = parseFloat(lambda_rho);
         const g = parseFloat(lambda_g);
         const mu = parseFloat(lambda_mu);
 
-        if (!Number.isFinite(L) || L <= 0) throw new Error('La escala geométrica λ_L debe ser un número positivo.');
-        if (!Number.isFinite(rho) || rho <= 0) throw new Error('La razón de densidades λ_ρ debe ser positiva.');
-        if (!Number.isFinite(g) || g <= 0) throw new Error('La razón de gravedades λ_g debe ser positiva.');
-        if (!Number.isFinite(mu) || mu <= 0) throw new Error('La razón de viscosidades λ_μ debe ser positiva.');
+        if (!Number.isFinite(L) || L <= 0) throw new Error(t('La escala geométrica λ_L debe ser un número positivo.', 'Geometric scale λ_L must be a positive number.'));
+        if (!Number.isFinite(rho) || rho <= 0) throw new Error(t('La razón de densidades λ_ρ debe ser positiva.', 'Density ratio λ_ρ must be positive.'));
+        if (!Number.isFinite(g) || g <= 0) throw new Error(t('La razón de gravedades λ_g debe ser positiva.', 'Gravity ratio λ_g must be positive.'));
+        if (!Number.isFinite(mu) || mu <= 0) throw new Error(t('La razón de viscosidades λ_μ debe ser positiva.', 'Viscosity ratio λ_μ must be positive.'));
 
         const res = {
             criterion,
@@ -1142,102 +1196,116 @@ class SimilarityEngine {
             conflict: null
         };
 
+        const givenTag = t('dato', 'given');
+
         if (criterion === 'froude') {
-            res.criterionLabel = 'Similitud de Froude (Fr_m = Fr_p)';
+            res.criterionLabel = t('Similitud de Froude (Fr_m = Fr_p)', 'Froude similarity (Fr_m = Fr_p)');
             const v = Math.sqrt(g * L);
-            const t = L / v;
+            const tScale = L / v;
             const a = g;
             const Q = (L ** 2) * v;
             const F = rho * g * (L ** 3);
             const p = rho * g * L;
             const P = F * v;
 
-            res.scales = { lambda_v: v, lambda_t: t, lambda_a: a, lambda_Q: Q, lambda_F: F, lambda_p: p, lambda_P: P };
+            res.scales = { lambda_v: v, lambda_t: tScale, lambda_a: a, lambda_Q: Q, lambda_F: F, lambda_p: p, lambda_P: P };
             res.rows = [
-                { magnitude: 'Longitud', symbolHtml: 'λ<sub>L</sub>', formulaHtml: 'L<sub>m</sub> / L<sub>p</sub> (dato)', value: L },
-                { magnitude: 'Velocidad', symbolHtml: 'λ<sub>v</sub>', formulaHtml: '√(λ<sub>g</sub> · λ<sub>L</sub>)', value: v },
-                { magnitude: 'Tiempo', symbolHtml: 'λ<sub>t</sub>', formulaHtml: '√(λ<sub>L</sub> / λ<sub>g</sub>)', value: t },
-                { magnitude: 'Aceleración', symbolHtml: 'λ<sub>a</sub>', formulaHtml: 'λ<sub>g</sub>', value: a },
-                { magnitude: 'Caudal volumétrico', symbolHtml: 'λ<sub>Q</sub>', formulaHtml: 'λ<sub>L</sub><sup>5/2</sup> · λ<sub>g</sub><sup>1/2</sup>', value: Q },
-                { magnitude: 'Fuerza', symbolHtml: 'λ<sub>F</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>g</sub> · λ<sub>L</sub><sup>3</sup>', value: F },
-                { magnitude: 'Presión', symbolHtml: 'λ<sub>p</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>g</sub> · λ<sub>L</sub>', value: p },
-                { magnitude: 'Potencia', symbolHtml: 'λ<sub>P</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>g</sub><sup>3/2</sup> · λ<sub>L</sub><sup>7/2</sup>', value: P }
+                { magnitude: t('Longitud', 'Length'), symbolHtml: 'λ<sub>L</sub>', formulaHtml: `L<sub>m</sub> / L<sub>p</sub> (${givenTag})`, value: L },
+                { magnitude: t('Velocidad', 'Velocity'), symbolHtml: 'λ<sub>v</sub>', formulaHtml: '√(λ<sub>g</sub> · λ<sub>L</sub>)', value: v },
+                { magnitude: t('Tiempo', 'Time'), symbolHtml: 'λ<sub>t</sub>', formulaHtml: '√(λ<sub>L</sub> / λ<sub>g</sub>)', value: tScale },
+                { magnitude: t('Aceleración', 'Acceleration'), symbolHtml: 'λ<sub>a</sub>', formulaHtml: 'λ<sub>g</sub>', value: a },
+                { magnitude: t('Caudal volumétrico', 'Volumetric flow rate'), symbolHtml: 'λ<sub>Q</sub>', formulaHtml: 'λ<sub>L</sub><sup>5/2</sup> · λ<sub>g</sub><sup>1/2</sup>', value: Q },
+                { magnitude: t('Fuerza', 'Force'), symbolHtml: 'λ<sub>F</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>g</sub> · λ<sub>L</sub><sup>3</sup>', value: F },
+                { magnitude: t('Presión', 'Pressure'), symbolHtml: 'λ<sub>p</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>g</sub> · λ<sub>L</sub>', value: p },
+                { magnitude: t('Potencia', 'Power'), symbolHtml: 'λ<sub>P</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>g</sub><sup>3/2</sup> · λ<sub>L</sub><sup>7/2</sup>', value: P }
             ];
 
             const Re_ratio = (rho * v * L) / mu;
             if (Math.abs(Re_ratio - 1.0) > 0.001) {
                 const reqNu = Math.pow(L, 1.5) * Math.sqrt(g);
                 res.conflict = {
-                    type: 'Conflicto de similitud Froude–Reynolds',
+                    type: t('Conflicto de similitud Froude–Reynolds', 'Froude–Reynolds similarity conflict'),
                     ratioLabel: 'Re_m / Re_p',
                     ratio: Re_ratio,
-                    explanation: `Con λ_v = ${SimilarityEngine.fmtNum(v)}, la relación resultante de números de Reynolds es Re_m / Re_p = ${SimilarityEngine.fmtNum(Re_ratio)} ≠ 1. Igualar ambos criterios simultáneamente exigiría un fluido de ensayo con razón de viscosidad cinemática λ_ν = λ_L^(3/2) · λ_g^(1/2) = ${SimilarityEngine.fmtNum(reqNu)}. En hidrodinámica naval se aplica la hipótesis de descomposición de Froude (C_T = C_F(Re) + C_W(Fr)).`
+                    explanation: t(
+                        `Con λ_v = ${SimilarityEngine.fmtNum(v)}, la relación resultante de números de Reynolds es Re_m / Re_p = ${SimilarityEngine.fmtNum(Re_ratio)} ≠ 1. Igualar ambos criterios simultáneamente exigiría un fluido de ensayo con razón de viscosidad cinemática λ_ν = λ_L^(3/2) · λ_g^(1/2) = ${SimilarityEngine.fmtNum(reqNu)}. En hidrodinámica naval se aplica la hipótesis de descomposición de Froude (C_T = C_F(Re) + C_W(Fr)).`,
+                        `With λ_v = ${SimilarityEngine.fmtNum(v)}, the resulting Reynolds-number ratio is Re_m / Re_p = ${SimilarityEngine.fmtNum(Re_ratio)} ≠ 1. Matching both criteria simultaneously would require a test fluid with kinematic viscosity ratio λ_ν = λ_L^(3/2) · λ_g^(1/2) = ${SimilarityEngine.fmtNum(reqNu)}. Naval hydrodynamics handles this via Froude's decomposition (C_T = C_F(Re) + C_W(Fr)).`
+                    )
                 };
             }
         } else if (criterion === 'reynolds') {
-            res.criterionLabel = 'Similitud de Reynolds (Re_m = Re_p)';
+            res.criterionLabel = t('Similitud de Reynolds (Re_m = Re_p)', 'Reynolds similarity (Re_m = Re_p)');
             const v = (mu / rho) / L;
-            const t = L / v;
-            const a = v / t;
+            const tScale = L / v;
+            const a = v / tScale;
             const Q = (L ** 2) * v;
             const F = rho * (v ** 2) * (L ** 2);
             const p = rho * (v ** 2);
             const P = F * v;
 
-            res.scales = { lambda_v: v, lambda_t: t, lambda_a: a, lambda_Q: Q, lambda_F: F, lambda_p: p, lambda_P: P };
+            res.scales = { lambda_v: v, lambda_t: tScale, lambda_a: a, lambda_Q: Q, lambda_F: F, lambda_p: p, lambda_P: P };
             res.rows = [
-                { magnitude: 'Longitud', symbolHtml: 'λ<sub>L</sub>', formulaHtml: 'L<sub>m</sub> / L<sub>p</sub> (dato)', value: L },
-                { magnitude: 'Velocidad', symbolHtml: 'λ<sub>v</sub>', formulaHtml: '(λ<sub>μ</sub> / λ<sub>ρ</sub>) · λ<sub>L</sub><sup>−1</sup>', value: v },
-                { magnitude: 'Tiempo', symbolHtml: 'λ<sub>t</sub>', formulaHtml: '(λ<sub>ρ</sub> / λ<sub>μ</sub>) · λ<sub>L</sub><sup>2</sup>', value: t },
-                { magnitude: 'Aceleración', symbolHtml: 'λ<sub>a</sub>', formulaHtml: '(λ<sub>μ</sub> / λ<sub>ρ</sub>)<sup>2</sup> · λ<sub>L</sub><sup>−3</sup>', value: a },
-                { magnitude: 'Caudal volumétrico', symbolHtml: 'λ<sub>Q</sub>', formulaHtml: '(λ<sub>μ</sub> / λ<sub>ρ</sub>) · λ<sub>L</sub>', value: Q },
-                { magnitude: 'Fuerza', symbolHtml: 'λ<sub>F</sub>', formulaHtml: 'λ<sub>μ</sub><sup>2</sup> / λ<sub>ρ</sub>', value: F },
-                { magnitude: 'Presión', symbolHtml: 'λ<sub>p</sub>', formulaHtml: '(λ<sub>μ</sub><sup>2</sup> / λ<sub>ρ</sub>) · λ<sub>L</sub><sup>−2</sup>', value: p },
-                { magnitude: 'Potencia', symbolHtml: 'λ<sub>P</sub>', formulaHtml: '(λ<sub>μ</sub><sup>3</sup> / λ<sub>ρ</sub><sup>2</sup>) · λ<sub>L</sub><sup>−1</sup>', value: P }
+                { magnitude: t('Longitud', 'Length'), symbolHtml: 'λ<sub>L</sub>', formulaHtml: `L<sub>m</sub> / L<sub>p</sub> (${givenTag})`, value: L },
+                { magnitude: t('Velocidad', 'Velocity'), symbolHtml: 'λ<sub>v</sub>', formulaHtml: '(λ<sub>μ</sub> / λ<sub>ρ</sub>) · λ<sub>L</sub><sup>−1</sup>', value: v },
+                { magnitude: t('Tiempo', 'Time'), symbolHtml: 'λ<sub>t</sub>', formulaHtml: '(λ<sub>ρ</sub> / λ<sub>μ</sub>) · λ<sub>L</sub><sup>2</sup>', value: tScale },
+                { magnitude: t('Aceleración', 'Acceleration'), symbolHtml: 'λ<sub>a</sub>', formulaHtml: '(λ<sub>μ</sub> / λ<sub>ρ</sub>)<sup>2</sup> · λ<sub>L</sub><sup>−3</sup>', value: a },
+                { magnitude: t('Caudal volumétrico', 'Volumetric flow rate'), symbolHtml: 'λ<sub>Q</sub>', formulaHtml: '(λ<sub>μ</sub> / λ<sub>ρ</sub>) · λ<sub>L</sub>', value: Q },
+                { magnitude: t('Fuerza', 'Force'), symbolHtml: 'λ<sub>F</sub>', formulaHtml: 'λ<sub>μ</sub><sup>2</sup> / λ<sub>ρ</sub>', value: F },
+                { magnitude: t('Presión', 'Pressure'), symbolHtml: 'λ<sub>p</sub>', formulaHtml: '(λ<sub>μ</sub><sup>2</sup> / λ<sub>ρ</sub>) · λ<sub>L</sub><sup>−2</sup>', value: p },
+                { magnitude: t('Potencia', 'Power'), symbolHtml: 'λ<sub>P</sub>', formulaHtml: '(λ<sub>μ</sub><sup>3</sup> / λ<sub>ρ</sub><sup>2</sup>) · λ<sub>L</sub><sup>−1</sup>', value: P }
             ];
 
             const Fr_ratio = v / Math.sqrt(g * L);
             if (Math.abs(Fr_ratio - 1.0) > 0.001) {
                 res.conflict = {
-                    type: 'Conflicto de similitud Reynolds–Froude',
+                    type: t('Conflicto de similitud Reynolds–Froude', 'Reynolds–Froude similarity conflict'),
                     ratioLabel: 'Fr_m / Fr_p',
                     ratio: Fr_ratio,
-                    explanation: `Mantener Re constante exige λ_v = ${SimilarityEngine.fmtNum(v)}, lo que distorsiona el número de Froude a Fr_m / Fr_p = ${SimilarityEngine.fmtNum(Fr_ratio)} ≠ 1. Esto invalida la similitud gravitatoria si existe superficie libre; en flujos completamente sumergidos o internos sin cavitación, la gravedad no gobierna el campo dinámico.`
+                    explanation: t(
+                        `Mantener Re constante exige λ_v = ${SimilarityEngine.fmtNum(v)}, lo que distorsiona el número de Froude a Fr_m / Fr_p = ${SimilarityEngine.fmtNum(Fr_ratio)} ≠ 1. Esto invalida la similitud gravitatoria si existe superficie libre; en flujos completamente sumergidos o internos sin cavitación, la gravedad no gobierna el campo dinámico.`,
+                        `Keeping Re constant requires λ_v = ${SimilarityEngine.fmtNum(v)}, distorting the Froude number to Fr_m / Fr_p = ${SimilarityEngine.fmtNum(Fr_ratio)} ≠ 1. This breaks gravitational similarity if a free surface is present; in fully submerged or internal flows without cavitation, gravity does not govern the dynamic field.`
+                    )
                 };
             }
         } else if (criterion === 'mach') {
-            res.criterionLabel = 'Similitud de Mach (Ma_m = Ma_p, igual velocidad del sonido λ_c = 1)';
+            res.criterionLabel = t(
+                'Similitud de Mach (Ma_m = Ma_p, igual velocidad del sonido λ_c = 1)',
+                'Mach similarity (Ma_m = Ma_p, equal speed of sound λ_c = 1)'
+            );
             const v = 1.0;
-            const t = L / v;
+            const tScale = L / v;
             const a = 1.0 / L;
             const Q = (L ** 2) * v;
             const F = rho * (v ** 2) * (L ** 2);
             const p = rho * (v ** 2);
             const P = F * v;
 
-            res.scales = { lambda_v: v, lambda_t: t, lambda_a: a, lambda_Q: Q, lambda_F: F, lambda_p: p, lambda_P: P };
+            res.scales = { lambda_v: v, lambda_t: tScale, lambda_a: a, lambda_Q: Q, lambda_F: F, lambda_p: p, lambda_P: P };
             res.rows = [
-                { magnitude: 'Longitud', symbolHtml: 'λ<sub>L</sub>', formulaHtml: 'L<sub>m</sub> / L<sub>p</sub> (dato)', value: L },
-                { magnitude: 'Velocidad', symbolHtml: 'λ<sub>v</sub>', formulaHtml: 'λ<sub>c</sub> = 1', value: v },
-                { magnitude: 'Tiempo', symbolHtml: 'λ<sub>t</sub>', formulaHtml: 'λ<sub>L</sub>', value: t },
-                { magnitude: 'Aceleración', symbolHtml: 'λ<sub>a</sub>', formulaHtml: 'λ<sub>L</sub><sup>−1</sup>', value: a },
-                { magnitude: 'Caudal volumétrico', symbolHtml: 'λ<sub>Q</sub>', formulaHtml: 'λ<sub>L</sub><sup>2</sup>', value: Q },
-                { magnitude: 'Fuerza', symbolHtml: 'λ<sub>F</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>L</sub><sup>2</sup>', value: F },
-                { magnitude: 'Presión', symbolHtml: 'λ<sub>p</sub>', formulaHtml: 'λ<sub>ρ</sub>', value: p },
-                { magnitude: 'Potencia', symbolHtml: 'λ<sub>P</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>L</sub><sup>2</sup>', value: P }
+                { magnitude: t('Longitud', 'Length'), symbolHtml: 'λ<sub>L</sub>', formulaHtml: `L<sub>m</sub> / L<sub>p</sub> (${givenTag})`, value: L },
+                { magnitude: t('Velocidad', 'Velocity'), symbolHtml: 'λ<sub>v</sub>', formulaHtml: 'λ<sub>c</sub> = 1', value: v },
+                { magnitude: t('Tiempo', 'Time'), symbolHtml: 'λ<sub>t</sub>', formulaHtml: 'λ<sub>L</sub>', value: tScale },
+                { magnitude: t('Aceleración', 'Acceleration'), symbolHtml: 'λ<sub>a</sub>', formulaHtml: 'λ<sub>L</sub><sup>−1</sup>', value: a },
+                { magnitude: t('Caudal volumétrico', 'Volumetric flow rate'), symbolHtml: 'λ<sub>Q</sub>', formulaHtml: 'λ<sub>L</sub><sup>2</sup>', value: Q },
+                { magnitude: t('Fuerza', 'Force'), symbolHtml: 'λ<sub>F</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>L</sub><sup>2</sup>', value: F },
+                { magnitude: t('Presión', 'Pressure'), symbolHtml: 'λ<sub>p</sub>', formulaHtml: 'λ<sub>ρ</sub>', value: p },
+                { magnitude: t('Potencia', 'Power'), symbolHtml: 'λ<sub>P</sub>', formulaHtml: 'λ<sub>ρ</sub> · λ<sub>L</sub><sup>2</sup>', value: P }
             ];
 
             const Re_ratio = (rho * v * L) / mu;
             if (Math.abs(Re_ratio - 1.0) > 0.001) {
                 res.conflict = {
-                    type: 'Conflicto de similitud Mach–Reynolds',
+                    type: t('Conflicto de similitud Mach–Reynolds', 'Mach–Reynolds similarity conflict'),
                     ratioLabel: 'Re_m / Re_p',
                     ratio: Re_ratio,
-                    explanation: `Con λ_v = 1, la razón de Reynolds resulta Re_m / Re_p = ${SimilarityEngine.fmtNum(Re_ratio)} ≠ 1. En túneles aerodinámicos transónicos/supersónicos se compensa elevando la densidad del gas (túneles presurizados) o reduciendo la temperatura y viscosidad (túneles criogénicos, λ_ρ / λ_μ = 1 / λ_L).`
+                    explanation: t(
+                        `Con λ_v = 1, la razón de Reynolds resulta Re_m / Re_p = ${SimilarityEngine.fmtNum(Re_ratio)} ≠ 1. En túneles aerodinámicos transónicos/supersónicos se compensa elevando la densidad del gas (túneles presurizados) o reduciendo la temperatura y viscosidad (túneles criogénicos, λ_ρ / λ_μ = 1 / λ_L).`,
+                        `With λ_v = 1, the Reynolds ratio becomes Re_m / Re_p = ${SimilarityEngine.fmtNum(Re_ratio)} ≠ 1. Transonic/supersonic wind tunnels compensate by increasing gas density (pressurized tunnels) or lowering temperature and viscosity (cryogenic tunnels, λ_ρ / λ_μ = 1 / λ_L).`
+                    )
                 };
             }
         } else {
-            throw new Error(`Criterio de similitud desconocido: '${criterion}'.`);
+            throw new Error(t(`Criterio de similitud desconocido: '${criterion}'.`, `Unknown similarity criterion: '${criterion}'.`));
         }
 
         return res;

@@ -1,3 +1,8 @@
+"""Registro de magnitudes físicas cargadas desde YAML (ES / EN).
+
+Registry of physical quantities loaded from YAML (ES / EN).
+"""
+
 import yaml
 from pathlib import Path
 from typing import Dict

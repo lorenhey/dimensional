@@ -3,189 +3,252 @@ schema_version: 1
 dimensionless_numbers:
   - id: reynolds
     name: "Número de Reynolds"
+    name_en: "Reynolds Number"
     definition: "rho * v * L / mu"
     variables: ["rho", "v", "L", "mu"]
     domain: "Mecánica de Fluidos"
+    domain_en: "Fluid Mechanics"
     interpretation: "Relación entre fuerzas inerciales y fuerzas viscosas. Determina si el flujo es laminar o turbulento."
+    interpretation_en: "Ratio of inertial forces to viscous forces. Determines whether flow is laminar or turbulent."
     references: ["Reynolds, O. (1883). An experimental investigation of the circumstances which determine whether the motion of water shall be direct or sinuous."]
     aliases: ["Re"]
 
   - id: froude
     name: "Número de Froude"
+    name_en: "Froude Number"
     definition: "v / (g * L)^(1/2)"
     variables: ["v", "g", "L"]
     domain: "Mecánica de Fluidos"
+    domain_en: "Fluid Mechanics"
     interpretation: "Relación entre fuerzas inerciales y fuerzas gravitatorias. Importante en flujos de superficie libre."
+    interpretation_en: "Ratio of inertial forces to gravitational forces. Important in free-surface flows."
     references: ["Froude, W. (1868). Observations on the Hull of the HMS Greyhound."]
     aliases: ["Fr"]
 
   - id: mach
     name: "Número de Mach"
+    name_en: "Mach Number"
     definition: "v / c"
     variables: ["v", "c"]
     domain: "Aerodinámica"
+    domain_en: "Aerodynamics"
     interpretation: "Relación entre la velocidad del flujo y la velocidad del sonido local. Determina los efectos de compresibilidad."
+    interpretation_en: "Ratio of flow velocity to the local speed of sound. Governs compressibility effects."
     references: ["Mach, E. (1887). Fotografía de proyectiles en vuelo."]
     aliases: ["Ma", "M"]
 
   - id: weber
     name: "Número de Weber"
+    name_en: "Weber Number"
     definition: "rho * v^2 * L / sigma"
     variables: ["rho", "v", "L", "sigma"]
     domain: "Mecánica de Fluidos"
+    domain_en: "Fluid Mechanics"
     interpretation: "Relación entre fuerzas inerciales y fuerzas de tensión superficial. Relevante en formación de gotas y burbujas."
+    interpretation_en: "Ratio of inertial forces to surface-tension forces. Relevant in droplet and bubble formation."
     references: ["Weber, M. (1930). Das Ähnlichkeitsprinzip der Physik und seine Anwendung."]
     aliases: ["We"]
 
   - id: euler
     name: "Número de Euler"
+    name_en: "Euler Number"
     definition: "p / (rho * v^2)"
     variables: ["p", "rho", "v"]
     domain: "Mecánica de Fluidos"
+    domain_en: "Fluid Mechanics"
     interpretation: "Relación entre fuerzas de presión y fuerzas inerciales."
+    interpretation_en: "Ratio of pressure forces to inertial forces."
     references: ["Leonhard Euler (1757). Principes généraux du mouvement des fluides."]
     aliases: ["Eu"]
 
   - id: strouhal
     name: "Número de Strouhal"
+    name_en: "Strouhal Number"
     definition: "f * L / v"
     variables: ["f", "L", "v"]
     domain: "Mecánica de Fluidos"
+    domain_en: "Fluid Mechanics"
     interpretation: "Mecanismos de flujo oscilatorio; relación entre el tiempo característico de convección y el de oscilación."
+    interpretation_en: "Oscillatory flow mechanisms; ratio of convective time scale to oscillation period."
     references: ["Strouhal, V. (1878). Ueber eine besondere Art der Ton-erregung."]
     aliases: ["St", "Sr"]
 
   - id: prandtl
     name: "Número de Prandtl"
+    name_en: "Prandtl Number"
     definition: "nu / alpha"
     variables: ["nu", "alpha"]
     domain: "Transferencia de Calor"
+    domain_en: "Heat Transfer"
     interpretation: "Relación entre la difusividad de momento (cinemática) y la difusividad térmica. Indica el espesor relativo de las capas límite hidrodinámica y térmica."
+    interpretation_en: "Ratio of momentum diffusivity (kinematic viscosity) to thermal diffusivity. Indicates relative thickness of velocity and thermal boundary layers."
     references: ["Prandtl, L. (1904). Über Flüssigkeitsbewegung bei sehr kleiner Reibung."]
     aliases: ["Pr"]
 
   - id: nusselt
     name: "Número de Nusselt"
+    name_en: "Nusselt Number"
     definition: "h * L / k"
     variables: ["h", "L", "k"]
     domain: "Transferencia de Calor"
+    domain_en: "Heat Transfer"
     interpretation: "Relación entre la transferencia de calor por convección y por conducción a través del fluido."
+    interpretation_en: "Ratio of convective to conductive heat transfer across the fluid."
     references: ["Nusselt, W. (1915). Das Grundgesetz des Wärmeüberganges."]
     aliases: ["Nu"]
-    
+
   - id: biot
     name: "Número de Biot"
+    name_en: "Biot Number"
     definition: "h * L / k_s"
     variables: ["h", "L", "k_s"]
     domain: "Transferencia de Calor"
+    domain_en: "Heat Transfer"
     interpretation: "Relación entre la resistencia a la conducción interna de un cuerpo y la resistencia convectiva en su superficie."
+    interpretation_en: "Ratio of internal conductive resistance of a solid body to surface convective resistance."
     references: ["Biot, J.B. (1804)."]
     aliases: ["Bi"]
 
   - id: fourier
     name: "Número de Fourier"
+    name_en: "Fourier Number"
     definition: "alpha * t / L^2"
     variables: ["alpha", "t", "L"]
     domain: "Transferencia de Calor"
+    domain_en: "Heat Transfer"
     interpretation: "Relación entre la tasa de conducción de calor y la tasa de almacenamiento de energía térmica (tiempo adimensional)."
+    interpretation_en: "Ratio of heat conduction rate to thermal energy storage rate (dimensionless time)."
     references: ["Fourier, J. (1822). Théorie analytique de la chaleur."]
     aliases: ["Fo"]
 
   - id: peclet_heat
     name: "Número de Péclet (Calor)"
+    name_en: "Péclet Number (Heat)"
     definition: "L * v / alpha"
     variables: ["L", "v", "alpha"]
     domain: "Transferencia de Calor"
+    domain_en: "Heat Transfer"
     interpretation: "Relación entre la advección de calor y la difusión de calor. Equivalente a Re * Pr."
+    interpretation_en: "Ratio of thermal advection to thermal diffusion. Equivalent to Re * Pr."
     references: ["Péclet, J.C.E. (1843). Traité de la chaleur."]
     aliases: ["Pe"]
 
   - id: grashof
     name: "Número de Grashof"
+    name_en: "Grashof Number"
     definition: "g * beta * delta_T * L^3 / nu^2"
     variables: ["g", "beta", "T_s", "T_inf", "L", "nu"]
     domain: "Transferencia de Calor"
+    domain_en: "Heat Transfer"
     interpretation: "Relación entre fuerzas de flotación y fuerzas viscosas en convección natural."
+    interpretation_en: "Ratio of buoyancy forces to viscous forces in natural convection."
     references: ["Grashof, F."]
     aliases: ["Gr"]
 
   - id: rayleigh
     name: "Número de Rayleigh"
+    name_en: "Rayleigh Number"
     definition: "g * beta * delta_T * L^3 / (nu * alpha)"
     variables: ["g", "beta", "T_s", "T_inf", "L", "nu", "alpha"]
     domain: "Transferencia de Calor"
+    domain_en: "Heat Transfer"
     interpretation: "Producto de Grashof y Prandtl. Determina la transición de convección natural laminar a turbulenta."
+    interpretation_en: "Product of Grashof and Prandtl numbers. Determines transition from laminar to turbulent natural convection."
     references: ["Rayleigh, Lord (1916)."]
     aliases: ["Ra"]
 
   - id: schmidt
     name: "Número de Schmidt"
+    name_en: "Schmidt Number"
     definition: "nu / D_AB"
     variables: ["nu", "D_AB"]
     domain: "Transferencia de Masa"
+    domain_en: "Mass Transfer"
     interpretation: "Relación entre la difusividad de momento y la difusividad de masa. Análogo al número de Prandtl."
+    interpretation_en: "Ratio of momentum diffusivity to mass diffusivity. Analogous to the Prandtl number."
     references: ["Schmidt, E. (1929)."]
     aliases: ["Sc"]
 
   - id: sherwood
     name: "Número de Sherwood"
+    name_en: "Sherwood Number"
     definition: "k_c * L / D_AB"
     variables: ["k_c", "L", "D_AB"]
     domain: "Transferencia de Masa"
+    domain_en: "Mass Transfer"
     interpretation: "Relación entre la transferencia de masa convectiva y la difusiva. Análogo al número de Nusselt."
+    interpretation_en: "Ratio of convective to diffusive mass transfer. Analogous to the Nusselt number."
     references: ["Sherwood, T.K."]
     aliases: ["Sh"]
 
   - id: peclet_mass
     name: "Número de Péclet (Masa)"
+    name_en: "Péclet Number (Mass)"
     definition: "L * v / D_AB"
     variables: ["L", "v", "D_AB"]
     domain: "Transferencia de Masa"
+    domain_en: "Mass Transfer"
     interpretation: "Relación entre la advección de masa y la difusión de masa. Equivalente a Re * Sc."
+    interpretation_en: "Ratio of mass advection to mass diffusion. Equivalent to Re * Sc."
     references: ["Péclet, J.C.E."]
     aliases: ["Pe_m"]
 
   - id: knudsen
     name: "Número de Knudsen"
+    name_en: "Knudsen Number"
     definition: "lambda_mfp / L"
     variables: ["lambda_mfp", "L"]
     domain: "Mecánica de Fluidos (Rarefacción)"
+    domain_en: "Fluid Mechanics (Rarefied Gases)"
     interpretation: "Relación entre el recorrido libre medio molecular y la longitud característica física. Define si aplica la aproximación del continuo."
+    interpretation_en: "Ratio of molecular mean free path to characteristic physical length. Determines whether the continuum hypothesis applies."
     references: ["Knudsen, M. (1909)."]
     aliases: ["Kn"]
 
   - id: rossby
     name: "Número de Rossby"
+    name_en: "Rossby Number"
     definition: "v / (f_coriolis * L)"
     variables: ["v", "f_coriolis", "L"]
     domain: "Dinámica de Fluidos Geofísica"
+    domain_en: "Geophysical Fluid Dynamics"
     interpretation: "Relación entre las fuerzas inerciales y las fuerzas de Coriolis en fluidos rotantes."
+    interpretation_en: "Ratio of inertial forces to Coriolis forces in rotating fluids."
     references: ["Rossby, C.-G. (1939)."]
     aliases: ["Ro"]
-    
+
   - id: stokes
     name: "Número de Stokes"
+    name_en: "Stokes Number"
     definition: "tau_p * v / L"
     variables: ["tau_p", "v", "L"]
     domain: "Flujo Multifásico"
+    domain_en: "Multiphase Flow"
     interpretation: "Relación entre el tiempo de relajación de una partícula y el tiempo característico del flujo. Determina si la partícula sigue las líneas de corriente."
+    interpretation_en: "Ratio of particle relaxation time to characteristic flow time. Determines whether a particle follows streamlines."
     references: ["Stokes, G.G. (1851)."]
     aliases: ["Stk"]
 
   - id: drag_coefficient
     name: "Coeficiente de Arrastre"
+    name_en: "Drag Coefficient"
     definition: "F_d / (rho * v^2 * L^2)"
     variables: ["F_d", "rho", "v", "L"]
     domain: "Aerodinámica / Hidrodinámica"
+    domain_en: "Aerodynamics / Hydrodynamics"
     interpretation: "Relación de la fuerza de resistencia aerodinámica o hidrodinámica frente a la presión dinámica multiplicada por el área."
-    references: ["Convencional"]
+    interpretation_en: "Ratio of aerodynamic or hydrodynamic drag force to dynamic pressure times reference area."
+    references: ["Convencional / Conventional"]
     aliases: ["C_d"]
 
   - id: lift_coefficient
     name: "Coeficiente de Sustentación"
+    name_en: "Lift Coefficient"
     definition: "F_l / (rho * v^2 * L^2)"
     variables: ["F_l", "rho", "v", "L"]
     domain: "Aerodinámica / Hidrodinámica"
+    domain_en: "Aerodynamics / Hydrodynamics"
     interpretation: "Relación de la fuerza de sustentación frente a la presión dinámica multiplicada por el área."
-    references: ["Convencional"]
+    interpretation_en: "Ratio of lift force to dynamic pressure times reference area."
+    references: ["Convencional / Conventional"]
     aliases: ["C_l"]

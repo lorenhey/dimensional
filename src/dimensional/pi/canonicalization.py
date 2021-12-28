@@ -1,3 +1,8 @@
+"""Canonicalización entera irreducible de vectores del espacio nulo (ES / EN).
+
+Irreducible integer canonicalization of nullspace vectors (ES / EN).
+"""
+
 import sympy as sp
 from typing import List
 

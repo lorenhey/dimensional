@@ -1,7 +1,7 @@
 [project]
 name = "dimensional"
 version = "2.2.0"
-description = "Computational engine and web tool for dimensional analysis, physical similarity, and Buckingham Pi scaling laws"
+description = "Análisis dimensional, grupos Pi de Buckingham y escalas de semejanza en Python / Dimensional analysis, Buckingham Pi groups, and similarity scaling in Python"
 readme = "README.md"
 license = { file = "LICENSE" }
 classifiers = [

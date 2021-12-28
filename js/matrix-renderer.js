@@ -1,7 +1,9 @@
 /**
  * dimensional — Renderizado HTML semántico de matrices dimensionales,
- * reducción Gauss-Jordan (RREF) y grupos adimensionales Pi.
- * Dominio público — CC0 1.0 Universal.
+ * reducción Gauss-Jordan (RREF) y grupos adimensionales Pi (ES / EN).
+ * Semantic HTML rendering of dimensional matrices, Gauss-Jordan RREF,
+ * and dimensionless Pi groups (ES / EN).
+ * Dominio público / Public domain — CC0 1.0 Universal.
  */
 
 class MatrixRenderer {
@@ -9,32 +11,43 @@ class MatrixRenderer {
         const container = document.getElementById(containerId);
         if (!container) return;
 
+        const lang = (typeof getActiveLang === 'function') ? getActiveLang() : 'es';
+        const isEn = lang === 'en';
+        const t = (es, en) => (isEn ? en : es);
+
         const { rawMatrix, activeDimensions, quantities, analysis } = matrixObj;
         const { pivotCols = [], freeCols = [] } = analysis || {};
 
         if (activeDimensions.length === 0 || quantities.length === 0) {
-            container.innerHTML = '<p class="muted-note">Todas las variables seleccionadas son adimensionales o no hay variables en el sistema.</p>';
+            container.innerHTML = `<p class="muted-note">${t(
+                'Todas las variables seleccionadas son adimensionales o no hay variables en el sistema.',
+                'All selected variables are dimensionless or no variables are in the system.'
+            )}</p>`;
             return;
         }
 
         let html = `
             <div class="table-scroll">
                 <table class="data-table matrix-table">
-                    <caption>Matriz dimensional D ∈ ℚ<sup>${matrixObj.m}×${matrixObj.n}</sup> — filas: dimensiones fundamentales SI; columnas: variables del sistema</caption>
+                    <caption>${t(
+                        `Matriz dimensional D ∈ ℚ<sup>${matrixObj.m}×${matrixObj.n}</sup> — filas: dimensiones fundamentales SI; columnas: variables del sistema`,
+                        `Dimensional matrix D ∈ ℚ<sup>${matrixObj.m}×${matrixObj.n}</sup> — rows: SI base dimensions; columns: system variables`
+                    )}</caption>
                     <thead>
                         <tr>
-                            <th scope="col" class="matrix-corner">Dimensión \\ Variable</th>
+                            <th scope="col" class="matrix-corner">${t('Dimensión \\ Variable', 'Dimension \\ Variable')}</th>
         `;
 
         quantities.forEach((q, colIdx) => {
             const isPivot = pivotCols.includes(colIdx);
             const isFree = freeCols.includes(colIdx);
-            const roleLabel = isPivot ? 'Pivote' : (isFree ? 'Libre' : '');
+            const roleLabel = isPivot ? t('Pivote', 'Pivot') : (isFree ? t('Libre', 'Free') : '');
             const roleClass = isPivot ? 'col-pivot' : (isFree ? 'col-free' : '');
+            const qName = (isEn && q.nameEn) ? q.nameEn : q.name;
             html += `
                 <th scope="col" class="matrix-col ${roleClass}">
                     <div class="col-sym">${q.html || escapeHtml(q.symbol)}</div>
-                    <div class="col-sub">${escapeHtml(q.name)}</div>
+                    <div class="col-sub">${escapeHtml(qName)}</div>
                     <div class="col-role">${roleLabel}</div>
                 </th>
             `;
@@ -43,12 +56,13 @@ class MatrixRenderer {
         html += '</tr></thead><tbody>';
 
         activeDimensions.forEach((dimName, rowIdx) => {
-            const dimInfo = BASE_DIMENSIONS.find(d => d.id === dimName) || { symbol: dimName, name: dimName, unit: '' };
+            const dimInfo = BASE_DIMENSIONS.find(d => d.id === dimName) || { symbol: dimName, name: dimName, nameEn: dimName, unit: '' };
+            const dName = (isEn && dimInfo.nameEn) ? dimInfo.nameEn : dimInfo.name;
             html += `
                 <tr>
                     <th scope="row" class="matrix-row-head">
                         <span class="mono-sym">[${dimInfo.symbol}]</span>
-                        <span class="row-dim-name">${escapeHtml(dimInfo.name)} (${escapeHtml(dimInfo.unit)})</span>
+                        <span class="row-dim-name">${escapeHtml(dName)} (${escapeHtml(dimInfo.unit)})</span>
                     </th>
             `;
 
@@ -66,10 +80,10 @@ class MatrixRenderer {
                 </table>
             </div>
             <p class="matrix-summary">
-                <strong>Variables (n):</strong> ${matrixObj.n} ·
-                <strong>Dimensiones activas (m):</strong> ${matrixObj.m} ·
-                <strong>Rango algebraico (r):</strong> ${analysis.rank} ·
-                <strong>Grupos Π independientes (k = n − r):</strong> ${analysis.numGroups}
+                <strong>${t('Variables (n):', 'Variables (n):')}</strong> ${matrixObj.n} ·
+                <strong>${t('Dimensiones activas (m):', 'Active dimensions (m):')}</strong> ${matrixObj.m} ·
+                <strong>${t('Rango algebraico (r):', 'Algebraic rank (r):')}</strong> ${analysis.rank} ·
+                <strong>${t('Grupos Π independientes (k = n − r):', 'Independent Π groups (k = n − r):')}</strong> ${analysis.numGroups}
             </p>
         `;
 
@@ -80,19 +94,27 @@ class MatrixRenderer {
         const container = document.getElementById(containerId);
         if (!container) return;
 
+        const lang = (typeof getActiveLang === 'function') ? getActiveLang() : 'es';
+        const isEn = lang === 'en';
+        const t = (es, en) => (isEn ? en : es);
+        const rowPrefix = isEn ? 'R' : 'F';
+
         const { rref, pivotCols, freeCols, steps } = analysis;
         if (!rref || rref.length === 0) {
-            container.innerHTML = '<p class="muted-note">Sin filas activas para reducir.</p>';
+            container.innerHTML = `<p class="muted-note">${t('Sin filas activas para reducir.', 'No active rows to reduce.')}</p>`;
             return;
         }
 
         let html = `
             <div class="table-scroll">
                 <table class="data-table matrix-table">
-                    <caption>Forma escalonada reducida por filas (RREF) en aritmética racional exacta</caption>
+                    <caption>${t(
+                        'Forma escalonada reducida por filas (RREF) en aritmética racional exacta',
+                        'Reduced row echelon form (RREF) in exact rational arithmetic'
+                    )}</caption>
                     <thead>
                         <tr>
-                            <th scope="col" class="matrix-corner">Fila</th>
+                            <th scope="col" class="matrix-corner">${t('Fila', 'Row')}</th>
         `;
 
         quantities.forEach((q, colIdx) => {
@@ -102,7 +124,7 @@ class MatrixRenderer {
             html += `
                 <th scope="col" class="matrix-col ${roleClass}">
                     <div class="col-sym">${q.html || escapeHtml(q.symbol)}</div>
-                    <div class="col-role">${isPivot ? 'Pivote' : 'Libre'}</div>
+                    <div class="col-role">${isPivot ? t('Pivote', 'Pivot') : t('Libre', 'Free')}</div>
                 </th>
             `;
         });
@@ -110,7 +132,7 @@ class MatrixRenderer {
         html += '</tr></thead><tbody>';
 
         rref.forEach((row, rIdx) => {
-            html += `<tr><th scope="row" class="matrix-row-head">F<sub>${rIdx + 1}</sub></th>`;
+            html += `<tr><th scope="row" class="matrix-row-head">${rowPrefix}<sub>${rIdx + 1}</sub></th>`;
             row.forEach((cell, cIdx) => {
                 const isPivot = pivotCols.includes(cIdx) && rIdx === pivotCols.indexOf(cIdx);
                 const isZero = cell.isZero();
@@ -122,18 +144,24 @@ class MatrixRenderer {
 
         html += '</tbody></table></div>';
 
-        // Pasos de eliminación de Gauss-Jordan en <details> nativo
         if (steps && steps.length > 1) {
+            const opsCount = steps.length - 1;
             html += `
                 <details class="steps-details">
-                    <summary>Ver derivación paso a paso de Gauss-Jordan (${steps.length - 1} operaciones elementales)</summary>
+                    <summary>${t(
+                        `Ver derivación paso a paso de Gauss-Jordan (${opsCount} operaciones elementales)`,
+                        `Show step-by-step Gauss-Jordan derivation (${opsCount} elementary operations)`
+                    )}</summary>
                     <ol class="steps-list">
             `;
             steps.forEach((step, idx) => {
-                html += `<li><div class="step-desc">${idx === 0 ? 'Estado inicial' : escapeHtml(step.desc)}</div>`;
+                const stepDesc = idx === 0
+                    ? t('Estado inicial', 'Initial state')
+                    : escapeHtml((isEn && step.descEn) ? step.descEn : step.desc);
+                html += `<li><div class="step-desc">${stepDesc}</div>`;
                 html += '<div class="table-scroll"><table class="data-table step-table"><tbody>';
                 step.matrix.forEach((mRow, rIdx) => {
-                    html += `<tr><th scope="row">F<sub>${rIdx + 1}</sub></th>`;
+                    html += `<tr><th scope="row">${rowPrefix}<sub>${rIdx + 1}</sub></th>`;
                     mRow.forEach(cell => {
                         html += `<td class="num-cell ${cell.isZero() ? 'cell-zero' : 'cell-nonzero'}">${cell.toDisplay()}</td>`;
                     });
@@ -151,10 +179,17 @@ class MatrixRenderer {
         const container = document.getElementById(containerId);
         if (!container) return;
 
+        const lang = (typeof getActiveLang === 'function') ? getActiveLang() : 'es';
+        const isEn = lang === 'en';
+        const t = (es, en) => (isEn ? en : es);
+
         if (!groups || groups.length === 0) {
             container.innerHTML = `
                 <p class="muted-note">
-                    No existen grupos adimensionales independientes (n − r = 0). Las variables seleccionadas son dimensionalmente independientes entre sí o insuficientes para formar combinaciones adimensionales.
+                    ${t(
+                        'No existen grupos adimensionales independientes (n − r = 0). Las variables seleccionadas son dimensionalmente independientes entre sí o insuficientes para formar combinaciones adimensionales.',
+                        'No independent dimensionless groups exist (n − r = 0). The selected variables are dimensionally independent or insufficient to form dimensionless combinations.'
+                    )}
                 </p>
             `;
             return;
@@ -165,8 +200,8 @@ class MatrixRenderer {
         groups.forEach((g) => {
             const match = g.match;
             const recognitionHtml = match
-                ? `<span class="pi-recognition matched">Reconocido: <strong>${escapeHtml(match.relationText)}</strong></span>`
-                : `<span class="pi-recognition">Grupo independiente de la base canónica</span>`;
+                ? `<span class="pi-recognition matched">${t('Reconocido:', 'Recognized:')} <strong>${escapeHtml(match.relationText)}</strong></span>`
+                : `<span class="pi-recognition">${t('Grupo independiente de la base canónica', 'Independent group of the canonical basis')}</span>`;
 
             const expSummary = g.activeExponents
                 .map(e => `${e.html}<sup>${e.exp < 0 ? '−' + (-e.exp) : e.exp}</sup>`)
@@ -179,23 +214,26 @@ class MatrixRenderer {
                     <header class="pi-entry-head">
                         <span class="pi-id">${g.symbolHtml}</span>
                         ${recognitionHtml}
-                        <button type="button" class="btn-inline btn-copy-latex" data-latex="${escapeHtml(fullLatex)}">Copiar LaTeX</button>
+                        <button type="button" class="btn-inline btn-copy-latex" data-latex="${escapeHtml(fullLatex)}">${t('Copiar LaTeX', 'Copy LaTeX')}</button>
                     </header>
                     <div class="pi-formula-block">
                         <div class="math-display">${g.symbolHtml} = ${g.html}</div>
                         <div class="pi-plain-mono"><code>${escapeHtml(g.symbol)} = ${escapeHtml(g.text)}</code></div>
                     </div>
                     <dl class="pi-meta">
-                        <dt>Exponentes no nulos</dt>
-                        <dd>${expSummary || 'Ninguno'}</dd>
+                        <dt>${t('Exponentes no nulos', 'Non-zero exponents')}</dt>
+                        <dd>${expSummary || t('Ninguno', 'None')}</dd>
             `;
 
             if (match) {
+                const physRatio = (isEn && match.number.physicalRatioEn) ? match.number.physicalRatioEn : match.number.physicalRatio;
+                const domain = (isEn && match.number.domainEn) ? match.number.domainEn : match.number.domain;
+                const interp = (isEn && match.number.interpretationEn) ? match.number.interpretationEn : match.number.interpretation;
                 html += `
-                        <dt>Balance físico</dt>
-                        <dd>${escapeHtml(match.number.physicalRatio)} (${escapeHtml(match.number.domain)})</dd>
-                        <dt>Interpretación</dt>
-                        <dd>${escapeHtml(match.number.interpretation)}</dd>
+                        <dt>${t('Balance físico', 'Physical ratio')}</dt>
+                        <dd>${escapeHtml(physRatio)} (${escapeHtml(domain)})</dd>
+                        <dt>${t('Interpretación', 'Interpretation')}</dt>
+                        <dd>${escapeHtml(interp)}</dd>
                 `;
             }
 
@@ -207,25 +245,29 @@ class MatrixRenderer {
 
         html += '</div>';
 
-        // Nota explícita sobre la indeterminación funcional y no unicidad de base
         if (groups.length === 1) {
             html += `
                 <p class="functional-note">
-                    <strong>Relación dimensional:</strong> ${groups[0].symbolHtml} = <var>C</var>. El análisis dimensional determina la estructura de exponentes pero no fija la constante numérica <var>C</var> (requiere teoría física o ensayo experimental).
+                    ${t(
+                        `<strong>Relación dimensional:</strong> ${groups[0].symbolHtml} = <var>C</var>. El análisis dimensional determina la estructura de exponentes pero no fija la constante numérica <var>C</var> (requiere teoría física o ensayo experimental).`,
+                        `<strong>Dimensional relation:</strong> ${groups[0].symbolHtml} = <var>C</var>. Dimensional analysis determines the exponent structure but does not fix the numerical constant <var>C</var> (requires physical theory or experiment).`
+                    )}
                 </p>
             `;
         } else {
             const others = groups.slice(1).map(g => g.symbolHtml).join(', ');
             html += `
                 <p class="functional-note">
-                    <strong>Relación funcional general:</strong> ${groups[0].symbolHtml} = Φ(${others}). La base de grupos Π no es única (cualquier conjunto de productos de potencias independientes genera el mismo espacio nulo) y la forma explícita de Φ queda indeterminada por el análisis dimensional solo.
+                    ${t(
+                        `<strong>Relación funcional general:</strong> ${groups[0].symbolHtml} = Φ(${others}). La base de grupos Π no es única (cualquier conjunto de productos de potencias independientes genera el mismo espacio nulo) y la forma explícita de Φ queda indeterminada por el análisis dimensional solo.`,
+                        `<strong>General functional relation:</strong> ${groups[0].symbolHtml} = Φ(${others}). The Π-group basis is not unique (any independent set of power products spans the same nullspace) and the explicit form of Φ remains undetermined by dimensional analysis alone.`
+                    )}
                 </p>
             `;
         }
 
         container.innerHTML = html;
 
-        // Enlazar botones Copiar LaTeX sin inline onclick
         container.querySelectorAll('.btn-copy-latex').forEach(btn => {
             btn.addEventListener('click', () => {
                 const latex = btn.getAttribute('data-latex') || '';
@@ -235,10 +277,11 @@ class MatrixRenderer {
     }
 
     static copyToClipboard(text, buttonEl) {
+        const lang = (typeof getActiveLang === 'function') ? getActiveLang() : 'es';
         const done = () => {
             if (!buttonEl) return;
             const prev = buttonEl.textContent;
-            buttonEl.textContent = 'Copiado';
+            buttonEl.textContent = lang === 'en' ? 'Copied' : 'Copiado';
             buttonEl.disabled = true;
             setTimeout(() => {
                 buttonEl.textContent = prev;

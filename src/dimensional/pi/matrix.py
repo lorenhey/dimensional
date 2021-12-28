@@ -1,3 +1,8 @@
+"""Construcción de la matriz dimensional D, rango algebraico y espacio nulo (ES / EN).
+
+Dimensional matrix D construction, algebraic rank, and nullspace (ES / EN).
+"""
+
 import sympy as sp
 from typing import List, Tuple
 from dimensional.core.dimensions import BASE_DIMENSIONS

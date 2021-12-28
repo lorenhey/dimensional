@@ -1,6 +1,6 @@
-# Drag on a Sphere Analysis
-name: "Drag on a sphere"
-description: "Determining the dimensionless groups that characterize the drag force on a smooth sphere moving through a viscous fluid."
+# Análisis de arrastre sobre una esfera / Drag on a Sphere Analysis
+name: "Arrastre sobre una esfera / Drag on a sphere"
+description: "Determinación de los grupos adimensionales que caracterizan la fuerza de arrastre sobre una esfera lisa en un fluido viscoso. / Determining the dimensionless groups that characterize the drag force on a smooth sphere moving through a viscous fluid."
 
 variables:
   - id: "F_d"
@@ -20,5 +20,5 @@ variables:
     role: "basis"
 
 expected_groups:
-  - "F_d / (rho * v^2 * L^2)"  # Drag coefficient
-  - "rho * v * L / mu"         # Reynolds number
+  - "F_d / (rho * v^2 * L^2)"  # Coeficiente de arrastre / Drag coefficient
+  - "rho * v * L / mu"         # Número de Reynolds / Reynolds number

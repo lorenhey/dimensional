@@ -1,3 +1,8 @@
+"""Resolución de factores de escala por semejanza física y detección de conflictos (ES / EN).
+
+Physical similarity scale-ratio solver and conflict detection (ES / EN).
+"""
+
 import sympy as sp
 from typing import Dict, List, Tuple, Optional
 

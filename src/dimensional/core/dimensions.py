@@ -1,3 +1,8 @@
+"""Álgebra exacta de dimensiones físicas sobre exponentes racionales (ES / EN).
+
+Exact physical dimension algebra over rational exponents (ES / EN).
+"""
+
 import operator
 from typing import Dict, Optional, Tuple, Any, Union
 import sympy as sp

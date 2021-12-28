@@ -182,18 +182,21 @@ p {
     font-size: 0.82rem;
 }
 
-.theme-switcher {
+.theme-switcher,
+.lang-switcher {
     display: inline-flex;
     align-items: center;
     gap: 0;
 }
 
-.theme-label {
+.theme-label,
+.lang-label {
     color: var(--text-muted);
     margin-right: 0.45rem;
 }
 
-.theme-btn {
+.theme-btn,
+.lang-btn {
     font-family: var(--font-mono);
     font-size: 0.8rem;
     padding: 0.28rem 0.6rem;
@@ -205,15 +208,18 @@ p {
     margin-left: -1px;
 }
 
-.theme-btn:first-of-type {
+.theme-btn:first-of-type,
+.lang-btn:first-of-type {
     margin-left: 0;
 }
 
-.theme-btn:hover {
+.theme-btn:hover,
+.lang-btn:hover {
     background-color: var(--bg-subtle);
 }
 
-.theme-btn.is-active {
+.theme-btn.is-active,
+.lang-btn.is-active {
     background-color: var(--border-strong);
     color: var(--bg);
     border-color: var(--border-strong);
@@ -222,6 +228,7 @@ p {
 }
 
 .theme-btn:focus-visible,
+.lang-btn:focus-visible,
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,

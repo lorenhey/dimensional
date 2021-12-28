@@ -1,133 +1,154 @@
 schema_version: 1
 
 quantities:
-  # Base Dimensions
+  # Dimensiones base / Base Dimensions
   - id: length
     dimension: {L: 1}
     preferred_unit: m
     aliases: [L, x, y, z, r, h, d, D]
     description: "Extensión lineal en el espacio."
-    
+    description_en: "Linear extent in space."
+
   - id: mass
     dimension: {M: 1}
     preferred_unit: kg
     aliases: [m, M]
     description: "Medida de inercia o cantidad de materia."
-    
+    description_en: "Measure of inertia or amount of matter."
+
   - id: time
     dimension: {T: 1}
     preferred_unit: s
     aliases: [t, tau]
     description: "Duración continua en la que ocurren los eventos."
-    
+    description_en: "Continuous duration over which events occur."
+
   - id: temperature
     dimension: {Theta: 1}
     preferred_unit: K
     aliases: [T, theta]
     description: "Temperatura termodinámica."
+    description_en: "Thermodynamic temperature."
 
-  # Kinematics
+  # Cinemática / Kinematics
   - id: velocity
     dimension: {L: 1, T: -1}
     preferred_unit: m/s
     aliases: [v, u, w, V, c]
     description: "Tasa de cambio de la posición con respecto al tiempo."
-    
+    description_en: "Rate of change of position with respect to time."
+
   - id: acceleration
     dimension: {L: 1, T: -2}
     preferred_unit: m/s^2
     aliases: [a, g]
     description: "Tasa de cambio de la velocidad con respecto al tiempo."
-    
+    description_en: "Rate of change of velocity with respect to time."
+
   - id: kinematic_viscosity
     dimension: {L: 2, T: -1}
     preferred_unit: m^2/s
     aliases: [nu]
     description: "Viscosidad dinámica dividida por la densidad (difusividad de momento)."
+    description_en: "Dynamic viscosity divided by density (momentum diffusivity)."
 
   - id: volume_flow_rate
     dimension: {L: 3, T: -1}
     preferred_unit: m^3/s
     aliases: [Q]
     description: "Volumen de fluido que pasa por una sección por unidad de tiempo."
+    description_en: "Volume of fluid passing through a cross-section per unit time."
 
-  # Dynamics
+  # Dinámica / Dynamics
   - id: force
     dimension: {M: 1, L: 1, T: -2}
     preferred_unit: N
     aliases: [F, W]
     description: "Interacción que cambia el estado de movimiento de un objeto."
+    description_en: "Interaction that changes an object's state of motion."
 
   - id: density
     dimension: {M: 1, L: -3}
     preferred_unit: kg/m^3
     aliases: [rho]
     description: "Masa por unidad de volumen."
-    
+    description_en: "Mass per unit volume."
+
   - id: dynamic_viscosity
     dimension: {M: 1, L: -1, T: -1}
     preferred_unit: Pa*s
     aliases: [mu, eta]
     description: "Resistencia interna de un fluido al flujo."
+    description_en: "Internal resistance of a fluid to shear flow."
 
   - id: pressure
     dimension: {M: 1, L: -1, T: -2}
     preferred_unit: Pa
     aliases: [p, P]
     description: "Fuerza aplicada perpendicularmente a la superficie de un objeto por unidad de área."
+    description_en: "Force applied perpendicular to a surface per unit area."
 
   - id: energy
     dimension: {M: 1, L: 2, T: -2}
     preferred_unit: J
     aliases: [E, U, H, W]
     description: "Capacidad de realizar trabajo."
+    description_en: "Capacity to perform work."
 
   - id: power
     dimension: {M: 1, L: 2, T: -3}
     preferred_unit: W
     aliases: [P, pow]
     description: "Tasa a la cual se transfiere o convierte energía."
-    
+    description_en: "Rate at which energy is transferred or converted."
+
   - id: surface_tension
     dimension: {M: 1, T: -2}
     preferred_unit: N/m
     aliases: [sigma, gamma]
     description: "Tendencia de la superficie de un líquido a contraerse."
+    description_en: "Tendency of a liquid surface to contract."
 
-  # Thermodynamics & Heat Transfer
+  # Termodinámica y transferencia de calor / Thermodynamics & Heat Transfer
   - id: thermal_conductivity
     dimension: {M: 1, L: 1, T: -3, Theta: -1}
     preferred_unit: W/(m*K)
     aliases: [k, lambda]
     description: "Propiedad de un material para conducir calor."
+    description_en: "Material property quantifying heat conduction."
 
   - id: heat_transfer_coefficient
     dimension: {M: 1, T: -3, Theta: -1}
     preferred_unit: W/(m^2*K)
     aliases: [h]
     description: "Proporcionalidad entre el flujo de calor y la diferencia de temperatura motriz."
+    description_en: "Proportionality between heat flux and driving temperature difference."
 
   - id: specific_heat_capacity
     dimension: {L: 2, T: -2, Theta: -1}
     preferred_unit: J/(kg*K)
     aliases: [cp, cv, c]
     description: "Energía calorífica necesaria para elevar la temperatura de una unidad de masa en un grado."
+    description_en: "Thermal energy required to raise the temperature of a unit mass by one degree."
 
   - id: thermal_diffusivity
     dimension: {L: 2, T: -1}
     preferred_unit: m^2/s
     aliases: [alpha]
     description: "Conductividad térmica dividida por la densidad y la capacidad calorífica."
-    
-  # Mass Transfer
+    description_en: "Thermal conductivity divided by density and specific heat capacity."
+
+  # Transferencia de masa / Mass Transfer
   - id: mass_diffusivity
     dimension: {L: 2, T: -1}
     preferred_unit: m^2/s
     aliases: [D_AB, D]
     description: "Tasa a la cual una sustancia se difunde a través de otra."
-    
+    description_en: "Rate at which one substance diffuses through another."
+
   - id: mass_transfer_coefficient
     dimension: {L: 1, T: -1}
     preferred_unit: m/s
     aliases: [k_c]
     description: "Proporcionalidad entre el flujo de masa y la diferencia de concentración."
+    description_en: "Proportionality between mass flux and concentration difference."

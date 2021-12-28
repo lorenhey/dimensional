@@ -1,3 +1,8 @@
+"""Síntesis de leyes de potencia dimensionalmente compatibles (ES / EN).
+
+Synthesis of dimensionally consistent power-law relations (ES / EN).
+"""
+
 import sympy as sp
 from typing import Dict, List, Tuple
 from dimensional.core.quantities import Quantity

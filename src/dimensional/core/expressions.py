@@ -1,3 +1,8 @@
+"""Evaluación dimensional de expresiones algebraicas con SymPy (ES / EN).
+
+Dimensional evaluation of algebraic expressions using SymPy (ES / EN).
+"""
+
 import sympy as sp
 from typing import Dict, Union, Callable
 from dimensional.core.dimensions import Dimension

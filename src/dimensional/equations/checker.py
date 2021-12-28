@@ -1,3 +1,8 @@
+"""Verificación de homogeneidad dimensional y despeje de incógnitas (ES / EN).
+
+Dimensional homogeneity checking and unknown-dimension solver (ES / EN).
+"""
+
 import sympy as sp
 from typing import Dict, Optional, Tuple
 from dimensional.core.dimensions import Dimension

@@ -1,3 +1,8 @@
+"""Adimensionalización simbólica de ecuaciones y derivadas (ES / EN).
+
+Symbolic nondimensionalization of equations and derivatives (ES / EN).
+"""
+
 import sympy as sp
 from typing import Dict, Tuple
 

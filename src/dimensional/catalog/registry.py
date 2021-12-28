@@ -1,3 +1,8 @@
+"""Registro y esquema del catálogo de números adimensionales (ES / EN).
+
+Registry and schema for the dimensionless numbers catalog (ES / EN).
+"""
+
 import yaml
 from pathlib import Path
 from typing import List, Dict, Optional
@@ -12,6 +17,9 @@ class DimensionlessNumberSchema(BaseModel):
     interpretation: str
     references: List[str]
     aliases: List[str] = []
+    name_en: Optional[str] = None
+    domain_en: Optional[str] = None
+    interpretation_en: Optional[str] = None
 
 class Registry:
     def __init__(self):

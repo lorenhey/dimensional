@@ -1,3 +1,8 @@
+"""Construcción de grupos adimensionales Π mediante teorema de Buckingham (ES / EN).
+
+Construction of dimensionless Pi groups via the Buckingham theorem (ES / EN).
+"""
+
 import sympy as sp
 from typing import List, Dict
 from dimensional.core.quantities import Quantity
